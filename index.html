@@ -156,8 +156,12 @@ ul.tight{margin:.4rem 0;padding-left:1.25rem} ul.tight li{margin-bottom:.35rem}
    Update 2026-12-31: materi Keperawatan.rar digabungkan (panduan gejala,
    kartu komunikasi, FICA, tanda vital & persiapan visit, kontak 5 peran,
    keputusan cuci darah, referensi, berat kering/batas cairan) tanpa
-   menghapus unsur revisi BPSS. Firebase dari arsip belum dihubungkan:
-   data tersimpan di localStorage peramban ini. Bukan diagnosis; hasil
+   menghapus unsur revisi BPSS. Login lama Firebase Auth (email/kata
+   sandi + Google, project renaliva-2f61a) dihubungkan lagi 2026-12-31;
+   profil pasien dibaca/ditulis ke Firestore users/{uid} sesuai skema
+   lama, sedangkan data BPSS tersimpan per akun di localStorage
+   peramban ini (skema entries lama berbeda, belum dipaksakan).
+   Bukan diagnosis; hasil
    pengkajian perlu ditinjau tenaga kesehatan yang merawat. */
 const LS_KEY = "renaliva-v1";
 /* ESAS-r persis gambar Bos 2026-12-31: urutan, label, dan definisi untuk pasien. */
@@ -239,12 +243,13 @@ const NAV = [
   ["Lainnya",[["akun","Akun & Biodata","👤"],["edukasi","Edukasi & Referensi","🎓"],["privasi","Privasi & Persetujuan","🛡"]]]
 ];
 const TITLES = {beranda:"Beranda",biologis:"Biologis",psikologis:"Psikologis",sosial:"Sosial",spiritual:"Spiritual",ringkasan:"Ringkasan BPSS",checklist:"Checklist Harian",panduan:"Panduan Gejala",dukungan:"Spiritual & Emosional",visit:"Visit",bantuan:"Bantuan",preferensi:"Preferensi Perawatan",edukasi:"Edukasi & Referensi",privasi:"Privasi & Persetujuan",akun:"Akun & Biodata"};
-function emptyState(){return{assessments:[],checklists:{},reflections:[],visits:[],settings:{patientName:"",caregiverName:"",important:"",place:"",decisionMaker:"",wishes:"",avoid:"",nurseName:"",nursePhone:"",facility:"",emergencyName:"",emergencyPhone:"",consent:false,consentAt:null,nakesPinHash:"",fullName:"",age:null,gender:"",birthDate:"",address:"",phone:"",medicalRecordNo:"",careStatus:"",diagnosis:"",stage:"",comorbid:"",dryWeight:"",fluidLimit:"",dialysisUnit:"",dialysisPhone:"",hospitalName:"",hospitalPhone:"",spiritualName:"",spiritualPhone:"",email:"",passwordHash:"",sessionToken:""}}}
+function emptyState(){return{assessments:[],checklists:{},reflections:[],visits:[],settings:{patientName:"",caregiverName:"",important:"",place:"",decisionMaker:"",wishes:"",avoid:"",nurseName:"",nursePhone:"",facility:"",emergencyName:"",emergencyPhone:"",consent:false,consentAt:null,nakesPinHash:"",fullName:"",age:null,gender:"",birthDate:"",address:"",phone:"",medicalRecordNo:"",careStatus:"",diagnosis:"",stage:"",comorbid:"",dryWeight:"",fluidLimit:"",dialysisUnit:"",dialysisPhone:"",hospitalName:"",hospitalPhone:"",spiritualName:"",spiritualPhone:"",email:"",passwordHash:"",sessionToken:"",firebaseUid:"",fbPinHash:"",fbPinSalt:""}}}
 let db;
 try{db=JSON.parse(localStorage.getItem(LS_KEY))||emptyState()}catch(e){db=emptyState()}
 if(!db.settings)db=emptyState();
 db.settings=Object.assign(emptyState().settings,db.settings);
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(db))}catch(e){}}
+let currentKey=LS_KEY;
+function save(){try{localStorage.setItem(currentKey,JSON.stringify(db))}catch(e){}}
 /* Migrasi urutan ESAS lama -> ESAS-r gambar Bos, skor lama tetap menempel
    pada gejala yang sama: lama [Nyeri,Kelelahan,Mual,Sedih,Cemas,Mengantuk,
    Nafsu makan menurun,Sesak napas,Kesejahteraan umum] -> baru. */
@@ -1128,7 +1133,7 @@ function pagePreferensi(){
     +"<li>Tuliskan, dan tinjau ulang setiap kondisi pasien berubah.</li></ul></section>";
 }
 
-/* ---------- Akun & Biodata (lokal, belum Firebase) ---------- */
+/* ---------- Akun & Biodata (Firebase Auth login lama) ---------- */
 const CARE_STATUS=["","Perawatan paliatif umum","Perawatan konservatif","Hemodialisis","CAPD","Tanpa cuci darah","Belum ditentukan"];
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let accountTab=db.settings.email?"masuk":"daftar";
@@ -1196,11 +1201,102 @@ function errorBox(){
   return accountError?'<p role="alert" style="background:var(--coral-soft);color:var(--coral);border-radius:.75rem;padding:.8rem 1rem;font-weight:700" class="small">'
     +esc(accountError)+"</p>":"";
 }
+
+/* ---------- Login lama Firebase Auth (email/kata sandi + Google) ---------- */
+let fbUser=null,pendingBiodata=null,justLoggedIn=false;
+const CARE_TO_DIAL={"Hemodialisis":"hemodialisis","CAPD":"capd","Tanpa cuci darah":"konservatif","Perawatan konservatif":"konservatif"};
+const DIAL_TO_CARE={hemodialisis:"Hemodialisis",capd:"CAPD",konservatif:"Tanpa cuci darah",belum:"Belum ditentukan"};
+function fbErrorText(err){
+  const code=(err&&err.code)||"";
+  const table={
+    "auth/invalid-email":"Format email tidak valid.",
+    "auth/user-disabled":"Akun pasien ini dinonaktifkan.",
+    "auth/user-not-found":"Email belum terdaftar sebagai akun pasien.",
+    "auth/wrong-password":"Kata sandi salah.",
+    "auth/invalid-credential":"Email atau kata sandi tidak sesuai.",
+    "auth/email-already-in-use":"Email ini sudah terdaftar. Silakan masuk di tab Masuk.",
+    "auth/weak-password":"Kata sandi terlalu lemah. Gunakan minimal 6 karakter.",
+    "auth/too-many-requests":"Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+    "auth/network-request-failed":"Koneksi internet bermasalah. Periksa jaringan Anda.",
+    "auth/operation-not-allowed":"Metode masuk ini belum diaktifkan di Firebase Console (Authentication → Sign-in method).",
+    "auth/unauthorized-domain":"Domain ini belum terdaftar di Firebase Console (Authentication → Settings → Authorized domains). Tambahkan renaliva.vercel.app agar Masuk dengan Google aktif.",
+    "auth/popup-closed-by-user":"Jendela login Google ditutup sebelum selesai.",
+    "auth/popup-blocked":"Popup browser diblokir. Izinkan popup untuk masuk dengan Google.",
+    "permission-denied":"Akses Firestore ditolak. Pastikan firestore.rules sudah diterapkan."
+  };
+  return table[code]||"Terjadi kendala saat masuk. Silakan coba lagi.";
+}
+async function sha256Hex(text){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function verifyPin(pin){
+  if(db.settings.nakesPinHash&&hashPin(pin)===db.settings.nakesPinHash)return true;
+  if(db.settings.fbPinHash&&db.settings.fbPinSalt){
+    const hashed=await sha256Hex(db.settings.fbPinSalt+":"+pin);
+    if(hashed===db.settings.fbPinHash){db.settings.nakesPinHash=hashPin(pin);save();return true}
+  }
+  return false;
+}
+function profilePayload(d,pinHash,pinSalt){
+  const p={nama:String(d.fullName||"").slice(0,100),email:String(db.settings.email||"").slice(0,200),
+    peran:"pasien",statusDialisis:CARE_TO_DIAL[d.careStatus]||"belum",
+    usia:d.age==null||d.age===""?"":String(d.age).slice(0,20),
+    jenisKelamin:d.gender==="Laki-laki"?"L":d.gender==="Perempuan"?"P":"",
+    noRm:String(d.medicalRecordNo||"").slice(0,40),alamat:String(d.address||"").slice(0,200),
+    targetCairan:String(d.fluidLimit||"").slice(0,60),beratKering:String(d.dryWeight||"").slice(0,30)};
+  if(pinHash){p.nakesPinHash=pinHash;p.nakesPinSalt=pinSalt}
+  return p;
+}
+async function applyFbUser(user){
+  if(!user){fbUser=null;return}
+  fbUser=user;
+  const key=LS_KEY+"-"+user.uid;
+  if(currentKey!==key){
+    let stored=null;
+    try{stored=JSON.parse(localStorage.getItem(key))}catch(e){}
+    if(stored&&stored.settings){db=stored}
+    else if(!(db.settings.email&&user.email&&db.settings.email.toLowerCase()===user.email.toLowerCase())){
+      db=emptyState();
+    }
+    db.settings=Object.assign(emptyState().settings,db.settings);
+    currentKey=key;
+    bio=null;biodataDraft=null;visitUnlocked=false;
+    Object.keys(domainDrafts).forEach(k=>delete domainDrafts[k]);
+  }
+  const s=db.settings;
+  s.email=user.email||s.email;s.firebaseUid=user.uid;
+  if(pendingBiodata){Object.assign(s,pendingBiodata,{age:pendingBiodata.age===""?null:Number(pendingBiodata.age),patientName:pendingBiodata.fullName});pendingBiodata=null;biodataDraft=null}
+  if(!s.fullName&&user.displayName){s.fullName=user.displayName;s.patientName=user.displayName}
+  s.sessionToken=s.sessionToken||(Math.random().toString(36).slice(2)+Date.now().toString(36));
+  localStorage.setItem("renaliva-session",s.email);
+  localStorage.setItem("renaliva-session-token",s.sessionToken);
+  save();render();
+  try{
+    const prof=await window.RenalivaAuth.getProfile(user.uid);
+    if(prof){
+      if(!s.fullName&&prof.nama){s.fullName=prof.nama;s.patientName=prof.nama}
+      if((s.age==null||s.age==="")&&prof.usia)s.age=Number(prof.usia)||prof.usia;
+      if(!s.gender&&prof.jenisKelamin)s.gender=prof.jenisKelamin==="L"?"Laki-laki":"Perempuan";
+      if(!s.medicalRecordNo&&prof.noRm)s.medicalRecordNo=prof.noRm;
+      if(!s.address&&prof.alamat)s.address=prof.alamat;
+      if(!s.fluidLimit&&prof.targetCairan)s.fluidLimit=prof.targetCairan;
+      if(!s.dryWeight&&prof.beratKering)s.dryWeight=prof.beratKering;
+      if(!s.careStatus&&prof.statusDialisis)s.careStatus=DIAL_TO_CARE[prof.statusDialisis]||"";
+      if(prof.nakesPinHash){s.fbPinHash=prof.nakesPinHash;s.fbPinSalt=prof.nakesPinSalt||""}
+      biodataDraft=null;save();render();
+    }else{
+      await window.RenalivaAuth.saveProfile(user.uid,profilePayload(s),true);
+    }
+  }catch(e){/* profil Firestore gagal dibaca: login tetap jalan, data lokal per akun */}
+  if(justLoggedIn){justLoggedIn=false;accountError="";toast("Berhasil masuk ke Renaliva.");render()}
+}
+window.addEventListener("renaliva-auth",e=>{applyFbUser(e.detail||null)});
 function pageAkun(){
   const s=db.settings;
   const session=localStorage.getItem("renaliva-session")||"";
-  if(session&&s.email&&s.passwordHash){
-    return sectionTitle("Akun & Biodata","Biodata pasien tersimpan di akun lokal prototipe ini (belum terhubung Firebase) dan menjadi rujukan saat visit serta dicantumkan pada laporan PDF.")
+  if(session&&s.email&&(s.passwordHash||s.firebaseUid)){
+    return sectionTitle("Akun & Biodata","Biodata pasien terhubung ke akun Firebase Renaliva (login lama) dan menjadi rujukan saat visit serta dicantumkan pada laporan PDF. Data pengkajian BPSS tersimpan per akun di peramban ini.")
       +'<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
       +'<div><h3 style="margin:0;font-size:1.5rem">'+esc(s.fullName||"Pasien Renaliva")+"</h3>"
       +'<p class="dim small" style="margin:.2rem 0 0">Masuk sebagai '+esc(session)+" · Khusus akun pasien</p></div>"
@@ -1211,7 +1307,7 @@ function pageAkun(){
       +'<div class="btnrow"><button class="btn" data-action="save-biodata">Simpan Biodata</button>'
       +'<button class="btn ghost" data-action="go" data-page="ringkasan">Lihat Ringkasan BPSS</button></div></section>';
   }
-  let h=sectionTitle("Akun & Biodata","Masuk atau daftar sebagai pasien. Akun prototipe ini tersimpan lokal dan belum terhubung Firebase.")
+  let h=sectionTitle("Akun & Biodata","Masuk atau daftar sebagai pasien dengan akun Renaliva lama (email/kata sandi atau Google).")
     +'<section class="card" style="max-width:44rem;margin:0 auto">'
     +'<div role="tablist" aria-label="Masuk atau daftar" style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem;background:var(--surface2);border-radius:999px;padding:.25rem">'
     +[["masuk","Masuk"],["daftar","Daftar"]].map(t=>
@@ -1228,11 +1324,8 @@ function pageAkun(){
       +'<div style="text-align:right"><button type="button" data-action="forgot" style="background:none;border:0;color:var(--accent);font-weight:800;min-height:2.75rem">Lupa kata sandi?</button></div>';
     if(forgot){
       h+='<div style="border:1px solid var(--border);border-radius:1rem;padding:1rem;margin-bottom:1rem">'
-        +'<p class="dim small">Atur ulang kata sandi dengan PIN Nakes yang dibuat saat pendaftaran, bersama tenaga kesehatan pendamping.</p>'
-        +'<div class="field"><label class="lbl" for="resetPin">PIN Nakes</label>'
-        +'<input class="input" id="resetPin" type="password" autocomplete="off" maxlength="8" placeholder="4–8 karakter"></div>'
-        +pwField("resetPassword","Kata sandi baru","Minimal 6 karakter")
-        +'<button class="btn" data-action="reset-password">Ganti Kata Sandi</button></div>';
+        +'<p class="dim small">Tautan atur ulang kata sandi akan dikirim ke email pasien di atas. Periksa kotak masuk atau folder spam.</p>'
+        +'<button class="btn" data-action="reset-password">Kirim Tautan Reset Kata Sandi</button></div>';
     }
     h+='<div class="btnrow"><button class="btn" data-action="login">Masuk ke Renaliva</button></div>'
       +'<div style="display:flex;align-items:center;gap:.8rem;color:var(--dim);margin:1rem 0"><span style="flex:1;height:1px;background:var(--border)"></span>atau<span style="flex:1;height:1px;background:var(--border)"></span></div>'
@@ -1291,7 +1384,7 @@ function pagePrivasi(){
     +'<ul class="tight small"><li>Hasil pengkajian BPSS dan ESAS, tanda bahaya, durasi/pola keluhan, dan catatan keluhan.</li>'
     +"<li>Checklist harian, refleksi, jadwal dan hasil visit termasuk tanda vital dan persiapan visit.</li>"
     +"<li>Preferensi perawatan serta kontak bantuan yang Anda isi sendiri.</li></ul>"
-    +'<p class="dim small">Data tersimpan hanya di peramban perangkat ini (localStorage) dan tidak dikirim ke server mana pun oleh halaman ini. Anda bisa mencabut persetujuan dan menghapus seluruh data kapan saja di halaman ini. Prototipe ini belum terhubung ke rekam medis fasilitas kesehatan.</p></section>'
+    +'<p class="dim small">Login memakai Firebase Authentication Renaliva dan profil pasien tersimpan di Cloud Firestore akun Anda. Data pengkajian BPSS, checklist, dan visit tersimpan per akun di peramban perangkat ini (localStorage). Anda bisa mencabut persetujuan dan menghapus data lokal kapan saja di halaman ini.</p></section>'
     +'<section class="card"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Persetujuan penyimpanan data</h3>'
     +'<p class="dim small">'+(s.consent
       ?"Persetujuan diberikan"+(s.consentAt?" pada "+fmtDT(s.consentAt):"")+"."
@@ -1328,7 +1421,7 @@ function render(){
   if(page!=="dukungan"&&breathing)setBreathing(false);
 }
 function val(id){const el=document.getElementById(id);return el?el.value:""}
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const sheet=e.target.closest(".sheetwrap");
   const btn=e.target.closest("[data-action]");
   if(sheet&&!e.target.closest(".sheet")&&(!btn||btn.dataset.action==="close-menu")){closeMenu();return}
@@ -1346,8 +1439,13 @@ document.addEventListener("click",e=>{
       btn.setAttribute("aria-label",(input.type==="password"?"Tampilkan ":"Sembunyikan ")+"kata sandi")}
   }
   else if(a==="google"){
-    accountError="Masuk dengan Google belum terhubung di prototipe ini. Gunakan email dan kata sandi akun lokal dulu ya.";
-    render();
+    try{
+      const ok=await window.RenalivaAuth.ready;
+      if(!ok)throw {code:"auth/network-request-failed"};
+      justLoggedIn=true;
+      await window.RenalivaAuth.google();
+      accountError="";
+    }catch(err){justLoggedIn=false;accountError=fbErrorText(err);render()}
   }
   else if(a==="forgot"){forgot=!forgot;accountError="";render()}
   else if(a==="register"){
@@ -1359,16 +1457,20 @@ document.addEventListener("click",e=>{
     else if(pw.length<6)accountError="Kata sandi minimal 6 karakter.";
     else if(pw!==pw2)accountError="Ulangi kata sandi tidak sama.";
     else if(pin.length<4||pin.length>8)accountError="PIN Nakes harus 4–8 karakter.";
-    else if(db.settings.email)accountError="Akun pasien sudah terdaftar. Silakan masuk, atau ubah biodata di profil.";
     else{
-      Object.assign(db.settings,d,{
-        age:d.age===""?null:Number(d.age),patientName:d.fullName,
-        email,passwordHash:hashPassword(pw),nakesPinHash:hashPin(pin),
-        sessionToken:Math.random().toString(36).slice(2)+Date.now().toString(36)});
-      biodataDraft=null;accountError="";save();
-      localStorage.setItem("renaliva-session",email);
-      localStorage.setItem("renaliva-session-token",db.settings.sessionToken);
-      toast("Pendaftaran berhasil. Selamat datang di Renaliva.");render();return;
+      try{
+        const ok=await window.RenalivaAuth.ready;
+        if(!ok)throw {code:"auth/network-request-failed"};
+        pendingBiodata=Object.assign({},d);
+        justLoggedIn=true;
+        const salt=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,"0")).join("");
+        const pinHash=await sha256Hex(salt+":"+pin);
+        db.settings.email=email;
+        await window.RenalivaAuth.register(email,pw,profilePayload(d,pinHash,salt));
+        db.settings.nakesPinHash=hashPin(pin);db.settings.fbPinHash=pinHash;db.settings.fbPinSalt=salt;
+        biodataDraft=null;accountError="";save();
+        toast("Pendaftaran berhasil. Selamat datang di Renaliva.");render();return;
+      }catch(err){pendingBiodata=null;justLoggedIn=false;accountError=fbErrorText(err)}
     }
     render();
   }
@@ -1376,31 +1478,40 @@ document.addEventListener("click",e=>{
     const email=val("loginEmail").trim(),pw=val("loginPassword");
     if(!email||!pw)accountError="Email atau kata sandi belum diisi.";
     else if(!EMAIL_RE.test(email))accountError="Format email tidak valid.";
-    else if(!db.settings.email||db.settings.email.toLowerCase()!==email.toLowerCase()
-      ||hashPassword(pw)!==db.settings.passwordHash)
-      accountError="Email atau kata sandi tidak cocok.";
     else{
-      db.settings.sessionToken=Math.random().toString(36).slice(2)+Date.now().toString(36);
-      save();accountError="";localStorage.setItem("renaliva-session",email);
-      localStorage.setItem("renaliva-session-token",db.settings.sessionToken);
-      toast("Berhasil masuk ke Renaliva.");render();return;
+      try{
+        const ok=await window.RenalivaAuth.ready;
+        if(!ok)throw {code:"auth/network-request-failed"};
+        justLoggedIn=true;
+        await window.RenalivaAuth.signIn(email,pw);
+        accountError="";render();return;
+      }catch(err){
+        justLoggedIn=false;
+        if(db.settings.email&&db.settings.email.toLowerCase()===email.toLowerCase()
+          &&db.settings.passwordHash&&hashPassword(pw)===db.settings.passwordHash){
+          db.settings.sessionToken=Math.random().toString(36).slice(2)+Date.now().toString(36);
+          save();accountError="";localStorage.setItem("renaliva-session",email);
+          localStorage.setItem("renaliva-session-token",db.settings.sessionToken);
+          toast("Berhasil masuk ke Renaliva.");render();return;
+        }
+        accountError=fbErrorText(err);
+      }
     }
     render();
   }
   else if(a==="reset-password"){
-    const email=val("loginEmail").trim(),pin=val("resetPin"),pw=val("resetPassword");
-    if(!email)accountError="Isi email pasien.";
+    const email=val("loginEmail").trim();
+    if(!email)accountError="Isi email pasien dulu, lalu klik Lupa kata sandi?.";
     else if(!EMAIL_RE.test(email))accountError="Format email tidak valid.";
-    else if(pin.length<4||pin.length>8)accountError="PIN Nakes harus 4–8 karakter.";
-    else if(pw.length<6)accountError="Kata sandi minimal 6 karakter.";
-    else if(!db.settings.nakesPinHash||hashPin(pin)!==db.settings.nakesPinHash)
-      accountError="PIN Akses Nakes salah. Visit hanya bisa diisi/diubah tenaga kesehatan.";
-    else if(!db.settings.email||db.settings.email.toLowerCase()!==email.toLowerCase())
-      accountError="Email pasien tidak cocok dengan akun terdaftar.";
     else{
-      db.settings.passwordHash=hashPassword(pw);save();
-      forgot=false;accountError="";
-      toast("Kata sandi diganti. Silakan masuk dengan kata sandi baru.");render();return;
+      try{
+        const ok=await window.RenalivaAuth.ready;
+        if(!ok)throw {code:"auth/network-request-failed"};
+        await window.RenalivaAuth.reset(email);
+        forgot=false;accountError="";
+        toast("Tautan reset kata sandi terkirim ke "+email+". Periksa kotak masuk/spam.");
+        render();return;
+      }catch(err){accountError=fbErrorText(err)}
     }
     render();
   }
@@ -1411,10 +1522,14 @@ document.addEventListener("click",e=>{
     if(d.fullName.trim().length<2){accountError="Nama lengkap pasien minimal 2 huruf.";render();return}
     Object.assign(db.settings,d,{age:d.age===""?null:Number(d.age),patientName:d.fullName});
     biodataDraft=null;accountError="";save();toast("Biodata tersimpan.");render();
+    if(fbUser){try{await window.RenalivaAuth.saveProfile(fbUser.uid,profilePayload(db.settings))}catch(e){}}
   }
   else if(a==="logout"){
+    try{await window.RenalivaAuth.signOut()}catch(e){}
+    fbUser=null;visitUnlocked=false;
     localStorage.removeItem("renaliva-session");
     localStorage.removeItem("renaliva-session-token");
+    accountTab="masuk";
     toast("Sudah keluar dari akun.");render();
   }
   else if(a==="go")go(btn.dataset.page);
@@ -1484,11 +1599,17 @@ document.addEventListener("click",e=>{
     if(pin!==confirm){pinError="Ulangi PIN belum sama. Periksa lagi ya.";render();return}
     db.settings.nakesPinHash=hashPin(pin);pinError="";visitUnlocked=true;save();
     toast("PIN Akses Nakes dibuat. Form visit terbuka untuk tenaga kesehatan.");render();
+    if(fbUser){try{
+      const salt=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,"0")).join("");
+      const pinHash=await sha256Hex(salt+":"+pin);
+      db.settings.fbPinHash=pinHash;db.settings.fbPinSalt=salt;save();
+      await window.RenalivaAuth.saveProfile(fbUser.uid,profilePayload(db.settings,pinHash,salt));
+    }catch(e){}}
   }
   else if(a==="unlock-visit"){
     const pin=val("nakesPin");
     if(pin.length<4||pin.length>8){pinError="PIN Akses Nakes harus 4–8 karakter.";render();return}
-    if(hashPin(pin)!==db.settings.nakesPinHash){
+    if(!(await verifyPin(pin))){
       pinError="PIN Akses Nakes salah. Visit hanya bisa diisi/diubah tenaga kesehatan.";render();return}
     pinError="";visitUnlocked=true;
     toast("PIN benar. Form visit terbuka untuk tenaga kesehatan.");render();
@@ -1543,7 +1664,7 @@ document.addEventListener("click",e=>{
   else if(a==="clear-ask"){confirmClear=true;render()}
   else if(a==="clear-cancel"){confirmClear=false;render()}
   else if(a==="clear-all"){
-    if(db.settings.nakesPinHash&&hashPin(val("clearPin"))!==db.settings.nakesPinHash){
+    if((db.settings.nakesPinHash||db.settings.fbPinHash)&&!(await verifyPin(val("clearPin")))){
       toast("PIN Akses Nakes salah. Data belum dihapus.");return}
     db=emptyState();bio=null;confirmClear=false;visitUnlocked=false;pinError="";biodataDraft=null;localStorage.removeItem("renaliva-session");localStorage.removeItem("renaliva-session-token");
     Object.keys(domainDrafts).forEach(k=>delete domainDrafts[k]);
@@ -1590,6 +1711,71 @@ document.addEventListener("change",e=>{
 });
 initTheme();
 render();
+</script>
+
+<script type="module">
+/* Login lama Renaliva: Firebase Auth project renaliva-2f61a (konfigurasi
+   client publik dari source Keperawatan). Profil users/{uid} di Firestore
+   database "renaliva" sesuai firestore.rules lama. */
+const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB-taodMjEpek6kmHCVeWfiIReHEPA6XGE",
+      authDomain: "renaliva-2f61a.firebaseapp.com",
+      projectId: "renaliva-2f61a",
+      storageBucket: "renaliva-2f61a.firebasestorage.app",
+      messagingSenderId: "220689628007",
+      appId: "1:220689628007:web:477395a997c154e1948dc2",
+      measurementId: "G-87HWHGM4KN"
+    };
+const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
+let auth=null,authApi=null,fsApi=null,fdb=null,current=null;
+let resolveReady;
+const ready = new Promise(r=>{resolveReady=r});
+window.RenalivaAuth = {
+  ready,
+  user:()=>current,
+  async signIn(email,pw){const c=await authApi.signInWithEmailAndPassword(auth,email,pw);return c.user},
+  async register(email,pw,profile){
+    const c=await authApi.createUserWithEmailAndPassword(auth,email,pw);
+    try{await authApi.updateProfile(c.user,{displayName:profile.nama||""})}catch(e){}
+    const now=new Date().toISOString();
+    await fsApi.setDoc(fsApi.doc(fdb,"users",c.user.uid),
+      Object.assign({},profile,{uid:c.user.uid,createdAt:now,updatedAt:now}));
+    return c.user;
+  },
+  async google(){
+    const provider=new authApi.GoogleAuthProvider();
+    const c=await authApi.signInWithPopup(auth,provider);
+    return c.user;
+  },
+  async reset(email){await authApi.sendPasswordResetEmail(auth,email)},
+  async signOut(){if(auth)await authApi.signOut(auth)},
+  async getProfile(uid){
+    const snap=await fsApi.getDoc(fsApi.doc(fdb,"users",uid));
+    return snap.exists()?snap.data():null;
+  },
+  async saveProfile(uid,profile,isNew){
+    const now=new Date().toISOString();
+    const data=Object.assign({},profile,{uid,updatedAt:now});
+    if(isNew)data.createdAt=now;
+    await fsApi.setDoc(fsApi.doc(fdb,"users",uid),data,{merge:true});
+  }
+};
+try{
+  if(location.protocol==="file:")throw new Error("file protocol");
+  const [appMod,aMod,fMod]=await Promise.all([
+    import(SDK+"/firebase-app.js"),import(SDK+"/firebase-auth.js"),import(SDK+"/firebase-firestore.js")]);
+  const app=appMod.getApps().length?appMod.getApps()[0]:appMod.initializeApp(FIREBASE_CONFIG);
+  authApi=aMod;fsApi=fMod;
+  auth=aMod.getAuth(app);
+  fdb=fMod.getFirestore(app,"renaliva");
+  aMod.onAuthStateChanged(auth,user=>{
+    current=user?{uid:user.uid,email:user.email||"",displayName:user.displayName||""}:null;
+    window.dispatchEvent(new CustomEvent("renaliva-auth",{detail:current}));
+  });
+  resolveReady(true);
+}catch(e){
+  resolveReady(false);
+}
 </script>
 </body>
 </html>
