@@ -2,7 +2,7 @@
 
 Arsip `Keperawatan.rar` dari Bos berisi source Renaliva versi paliatif ginjal:
 `Pendamping_Ginjal_Floating_Sidebar.html` (890 KB), `FIREBASE_SETUP.md`,
-`firestore.rules`, `firebase.json`, `.firebaserc` (project `renaliva-2f61a`),
+`firestore.rules`, `firebase.json`, `.firebaserc` (project lama `renaliva-2f61a`, kini diganti project baru `renaliva-3ec3f`),
 dan 2 logo PNG.
 
 ## Yang digabungkan ke `index.html` (revisi BPSS, unsur lama tidak dihapus)
@@ -32,14 +32,17 @@ dan 2 logo PNG.
 
 ## Yang belum diterapkan
 
-- **Firebase belum dihubungkan.** Arsip memang berisi konfigurasi Firebase
-  project `renaliva-2f61a`, Firestore database `renaliva`, rules per-uid, dan
-  panduan setup. Model data revisi BPSS (pengkajian 4 domain, checklist,
-  refleksi) belum sama dengan skema rules arsip (entries/visits/kontak),
-  jadi menyambungkan langsung berisiko gagal simpan atau mengacaukan data
-  pasien live. File Firebase disertakan di folder `keperawatan/` dalam zip
-  (`firebase.json` sudah disesuaikan rewrite ke `/index.html`), siap untuk
-  tahap integrasi berikutnya dengan keputusan Bos + pengujian akun dummy.
+- **Firebase project baru `renaliva-3ec3f` (31 Desember 2026).** Project
+  lama `renaliva-2f61a` bukan milik akun Bos, jadi dibuat ulang: Auth
+  Email/Password + Google aktif, domain `renaliva.vercel.app` terdaftar
+  sebagai authorized domain, Firestore database default di
+  `asia-southeast2` mode production. **Akun pasien dari project lama
+  tidak ikut pindah — daftar ulang.** Rules Firestore project baru masih
+  deny-all bawaan production, jadi profil `users/{uid}` bisa ditolak
+  sampai rules per-uid (file `keperawatan/firestore.rules`) dipasang
+  terpisah; login/daftar tetap jalan dan biodata tersimpan lokal per akun.
+  Model data BPSS tetap di localStorage per akun, belum disinkronkan ke
+  skema entries/visits/kontak arsip.
 - Logo ginjal dari arsip disertakan di folder `keperawatan/`, belum dipasang
   sebagai logo aplikasi karena revisi sekarang paliatif umum.
 - Grafik tren riwayat dan catatan harian cairan/BB/tidur versi arsip belum
@@ -47,5 +50,6 @@ dan 2 logo PNG.
 - Materi klinis bertanda "materi Keperawatan" disalin dari arsip Bos, bukan
   karangan baru, dan tetap perlu ditinjau tenaga kesehatan sebelum klinis.
 
-Data `index.html` masih tersimpan di localStorage per perangkat, akun lokal
-prototipe, Masuk dengan Google belum aktif.
+Login email/kata sandi dan Masuk dengan Google aktif lewat Firebase Auth
+project `renaliva-3ec3f`. Data pengkajian `index.html` masih tersimpan di
+localStorage per perangkat/akun.

@@ -156,10 +156,12 @@ ul.tight{margin:.4rem 0;padding-left:1.25rem} ul.tight li{margin-bottom:.35rem}
    Update 2026-12-31: materi Keperawatan.rar digabungkan (panduan gejala,
    kartu komunikasi, FICA, tanda vital & persiapan visit, kontak 5 peran,
    keputusan cuci darah, referensi, berat kering/batas cairan) tanpa
-   menghapus unsur revisi BPSS. Login lama Firebase Auth (email/kata
-   sandi + Google, project renaliva-2f61a) dihubungkan lagi 2026-12-31;
-   profil pasien dibaca/ditulis ke Firestore users/{uid} sesuai skema
-   lama, sedangkan data BPSS tersimpan per akun di localStorage
+   menghapus unsur revisi BPSS. Login Firebase Auth (email/kata sandi +
+   Google) memakai project BARU renaliva-3ec3f sejak 2026-12-31; akun
+   dari project lama renaliva-2f61a tidak ikut pindah, pasien daftar
+   ulang. Profil pasien dibaca/ditulis ke Firestore users/{uid}
+   (database default, asia-southeast2) bila rules mengizinkan,
+   sedangkan data BPSS tersimpan per akun di localStorage
    peramban ini (skema entries lama berbeda, belum dipaksakan).
    Bukan diagnosis; hasil
    pengkajian perlu ditinjau tenaga kesehatan yang merawat. */
@@ -1133,7 +1135,7 @@ function pagePreferensi(){
     +"<li>Tuliskan, dan tinjau ulang setiap kondisi pasien berubah.</li></ul></section>";
 }
 
-/* ---------- Akun & Biodata (Firebase Auth login lama) ---------- */
+/* ---------- Akun & Biodata (Firebase Auth project baru) ---------- */
 const CARE_STATUS=["","Perawatan paliatif umum","Perawatan konservatif","Hemodialisis","CAPD","Tanpa cuci darah","Belum ditentukan"];
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let accountTab=db.settings.email?"masuk":"daftar";
@@ -1202,7 +1204,7 @@ function errorBox(){
     +esc(accountError)+"</p>":"";
 }
 
-/* ---------- Login lama Firebase Auth (email/kata sandi + Google) ---------- */
+/* ---------- Login Firebase Auth (email/kata sandi + Google) ---------- */
 let fbUser=null,pendingBiodata=null,justLoggedIn=false;
 const CARE_TO_DIAL={"Hemodialisis":"hemodialisis","CAPD":"capd","Tanpa cuci darah":"konservatif","Perawatan konservatif":"konservatif"};
 const DIAL_TO_CARE={hemodialisis:"Hemodialisis",capd:"CAPD",konservatif:"Tanpa cuci darah",belum:"Belum ditentukan"};
@@ -1296,7 +1298,7 @@ function pageAkun(){
   const s=db.settings;
   const session=localStorage.getItem("renaliva-session")||"";
   if(session&&s.email&&(s.passwordHash||s.firebaseUid)){
-    return sectionTitle("Akun & Biodata","Biodata pasien terhubung ke akun Firebase Renaliva (login lama) dan menjadi rujukan saat visit serta dicantumkan pada laporan PDF. Data pengkajian BPSS tersimpan per akun di peramban ini.")
+    return sectionTitle("Akun & Biodata","Biodata pasien terhubung ke akun Firebase Renaliva dan menjadi rujukan saat visit serta dicantumkan pada laporan PDF. Data pengkajian BPSS tersimpan per akun di peramban ini.")
       +'<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
       +'<div><h3 style="margin:0;font-size:1.5rem">'+esc(s.fullName||"Pasien Renaliva")+"</h3>"
       +'<p class="dim small" style="margin:.2rem 0 0">Masuk sebagai '+esc(session)+" · Khusus akun pasien</p></div>"
@@ -1307,7 +1309,7 @@ function pageAkun(){
       +'<div class="btnrow"><button class="btn" data-action="save-biodata">Simpan Biodata</button>'
       +'<button class="btn ghost" data-action="go" data-page="ringkasan">Lihat Ringkasan BPSS</button></div></section>';
   }
-  let h=sectionTitle("Akun & Biodata","Masuk atau daftar sebagai pasien dengan akun Renaliva lama (email/kata sandi atau Google).")
+  let h=sectionTitle("Akun & Biodata","Masuk atau daftar sebagai pasien (email/kata sandi atau Google). Akun dari project Firebase lama tidak ikut pindah — silakan daftar ulang di sini.")
     +'<section class="card" style="max-width:44rem;margin:0 auto">'
     +'<div role="tablist" aria-label="Masuk atau daftar" style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem;background:var(--surface2);border-radius:999px;padding:.25rem">'
     +[["masuk","Masuk"],["daftar","Daftar"]].map(t=>
@@ -1714,17 +1716,18 @@ render();
 </script>
 
 <script type="module">
-/* Login lama Renaliva: Firebase Auth project renaliva-2f61a (konfigurasi
-   client publik dari source Keperawatan). Profil users/{uid} di Firestore
-   database "renaliva" sesuai firestore.rules lama. */
+/* Login Renaliva: Firebase Auth project baru renaliva-3ec3f (konfigurasi
+   client publik). Akun project lama renaliva-2f61a tidak ikut pindah.
+   Profil users/{uid} di Firestore database default (asia-southeast2);
+   rules production saat ini deny-all, jadi tulis/baca profil bisa
+   ditolak sampai rules per-uid dipasang — login/daftar tetap jalan. */
 const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyB-taodMjEpek6kmHCVeWfiIReHEPA6XGE",
-      authDomain: "renaliva-2f61a.firebaseapp.com",
-      projectId: "renaliva-2f61a",
-      storageBucket: "renaliva-2f61a.firebasestorage.app",
-      messagingSenderId: "220689628007",
-      appId: "1:220689628007:web:477395a997c154e1948dc2",
-      measurementId: "G-87HWHGM4KN"
+      apiKey: "AIzaSyBBdluY0Lx_fW2rtrA-2CjDZ8vGn9Q8okU",
+      authDomain: "renaliva-3ec3f.firebaseapp.com",
+      projectId: "renaliva-3ec3f",
+      storageBucket: "renaliva-3ec3f.firebasestorage.app",
+      messagingSenderId: "30235763557",
+      appId: "1:30235763557:web:076464976f6859bb34f78c"
     };
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
 let auth=null,authApi=null,fsApi=null,fdb=null,current=null;
@@ -1738,8 +1741,9 @@ window.RenalivaAuth = {
     const c=await authApi.createUserWithEmailAndPassword(auth,email,pw);
     try{await authApi.updateProfile(c.user,{displayName:profile.nama||""})}catch(e){}
     const now=new Date().toISOString();
-    await fsApi.setDoc(fsApi.doc(fdb,"users",c.user.uid),
-      Object.assign({},profile,{uid:c.user.uid,createdAt:now,updatedAt:now}));
+    try{await fsApi.setDoc(fsApi.doc(fdb,"users",c.user.uid),
+      Object.assign({},profile,{uid:c.user.uid,createdAt:now,updatedAt:now}))}
+    catch(e){console.warn("Profil Firestore belum tersimpan (rules):",e&&e.code)}
     return c.user;
   },
   async google(){
@@ -1757,7 +1761,8 @@ window.RenalivaAuth = {
     const now=new Date().toISOString();
     const data=Object.assign({},profile,{uid,updatedAt:now});
     if(isNew)data.createdAt=now;
-    await fsApi.setDoc(fsApi.doc(fdb,"users",uid),data,{merge:true});
+    try{await fsApi.setDoc(fsApi.doc(fdb,"users",uid),data,{merge:true})}
+    catch(e){console.warn("Profil Firestore belum tersimpan (rules):",e&&e.code)}
   }
 };
 try{
@@ -1767,7 +1772,7 @@ try{
   const app=appMod.getApps().length?appMod.getApps()[0]:appMod.initializeApp(FIREBASE_CONFIG);
   authApi=aMod;fsApi=fMod;
   auth=aMod.getAuth(app);
-  fdb=fMod.getFirestore(app,"renaliva");
+  fdb=fMod.getFirestore(app);
   aMod.onAuthStateChanged(auth,user=>{
     current=user?{uid:user.uid,email:user.email||"",displayName:user.displayName||""}:null;
     window.dispatchEvent(new CustomEvent("renaliva-auth",{detail:current}));
