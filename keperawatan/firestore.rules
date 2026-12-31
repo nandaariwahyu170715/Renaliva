@@ -1,0 +1,383 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model — Renaliva (Single Patient Account Only)
+    // ===============================================================
+    //
+    // No caregiver, nurse, or admin accounts/roles exist in this app.
+    // All patient data is strictly isolated per authenticated owner (uid).
+    //
+    // Collection: users
+    // Document ID: {uid} (must match request.auth.uid)
+    // Fields:
+    //   - uid: string (required, immutable, must equal path {uid})
+    //   - nama: string (required, length 1..100)
+    //   - email: string (required, length 0..200; valid format if non-empty;
+    //                    matches request.auth.token.email when present)
+    //   - peran: string (required, immutable, strictly 'pasien')
+    //   - statusDialisis: string (required, enum: 'hemodialisis' | 'capd' | 'konservatif' | 'belum')
+    //   - usia: string (optional, length 0..20)
+    //   - jenisKelamin: string (optional, enum: '' | 'L' | 'P')
+    //   - noRm: string (optional, length 0..40)
+    //   - alamat: string (optional, length 0..200)
+    //   - targetCairan: string (optional, length 0..60)
+    //   - beratKering: string (optional, length 0..30)
+    //   - nakesPinHash: string (optional, length 0..128) - salted SHA-256 hash of Nakes PIN
+    //   - nakesPinSalt: string (optional, length 0..64)
+    //   - createdAt: timestamp or ISO string length 1..64 (optional, immutable once set)
+    //   - updatedAt: timestamp or ISO string length 1..64 (required)
+    //
+    // Collection: users/{uid}/entries
+    // Document ID: {date} (YYYY-MM-DD, validated on create/update)
+    // Fields:
+    //   - date: string (required, immutable, must equal path {date})
+    //   - esas: map (required, keys subset of the 10 ESAS symptom IDs;
+    //                each present value is a number in 0..10)
+    //   - flags: list (required, exact length 7; every element is bool)
+    //   - checks: map (required, keys subset of the 7 checklist IDs;
+    //                  each present value is bool)
+    //   - dial: string (required, enum: 'bukan' | 'ya' | 'lewat')
+    //   - bengkak: string (required, enum: 'tidak' | 'ringan' | 'jelas')
+    //   - bb: number in 0..300 or null (required)
+    //   - cairan: number in 0..5000 or null (required)
+    //   - tidur: number in 0..24 or null (required)
+    //   - keluhan: string (required, length 0..2000)
+    //   - savedAt: timestamp or ISO string length 1..64 (required)
+    //
+    // Document: users/{uid}/meta/kontak
+    // Fields:
+    //   - c1..c5: string (optional, length 0..200 each) - emergency & family contacts
+    //   - updatedAt: timestamp or ISO string length 1..64 (required)
+    //
+    // Collection: users/{uid}/visits
+    // Document ID: {visitId} (^[a-zA-Z0-9_-]{3,80}$, validated on create/update)
+    // Fields:
+    //   - id: string (required, immutable, must equal path {visitId})
+    //   - tanggal: string (required, YYYY-MM-DD format via isValidEntryDate)
+    //   - jam: string (required, "" or HH:MM 24h format, length 0..5)
+    //   - jenis: string (required, enum: 'kontrol' | 'dialisis' | 'homevisit' | 'capd' | 'lab' | 'lainnya')
+    //   - status: string (required, enum: 'terjadwal' | 'selesai' | 'batal')
+    //   - lokasi: string (required, length 0..160)
+    //   - petugas: string (required, length 0..120)
+    //   - catatan: string (required, length 0..1500)
+    //   - persiapan: map (required, keys subset of 'kartu' | 'riwayat' | 'obat' | 'lab';
+    //                     each present value is bool)
+    //   - createdAt: timestamp or ISO string length 1..64 (required, immutable on update)
+    //   - updatedAt: timestamp or ISO string length 1..64 (required)
+    //   - Optional clinical outcome fields filled by Nakes:
+    //     - td, nadi, rr, suhu, spo2, bbVisit: string (optional, length 0..30)
+    //     - hasilVisit: string (optional, length 0..2000)
+    //     - tindakLanjut: string (optional, length 0..1000)
+    //
+    // All other paths are denied by default.
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function uidUnchanged(uid) {
+      return request.resource.data.uid is string &&
+             request.resource.data.uid == uid &&
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidProfileEmail(email) {
+      return email is string &&
+             email.size() <= 200 &&
+             (email.size() == 0 || isValidEmail(email)) &&
+             (!('email' in request.auth.token) ||
+              !(request.auth.token.email is string) ||
+              request.auth.token.email.size() == 0 ||
+              email.lower() == request.auth.token.email.lower());
+    }
+
+    function isValidTimeField(val) {
+      return val is timestamp ||
+             (val is string && val.size() >= 1 && val.size() <= 64);
+    }
+
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+             ('createdAt' in request.resource.data &&
+              request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // Format check for YYYY-MM-DD (month 01..12, day 01..31).
+    // Note: regex cannot catch month-specific lengths such as Feb 31.
+    function isValidEntryDate(date) {
+      return date is string &&
+             date.matches("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
+    }
+
+    function isValidEsasScore(val) {
+      return val is number && val >= 0 && val <= 10;
+    }
+
+    function isValidEsasMap(esas) {
+      let allowed = [
+        'nyeri', 'gatal', 'sesak', 'lelah', 'ngantuk',
+        'mual', 'nafsu', 'sedih', 'cemas', 'sejahtera'
+      ];
+      return esas is map &&
+             esas.keys().hasOnly(allowed) &&
+             (!('nyeri' in esas) || isValidEsasScore(esas.nyeri)) &&
+             (!('gatal' in esas) || isValidEsasScore(esas.gatal)) &&
+             (!('sesak' in esas) || isValidEsasScore(esas.sesak)) &&
+             (!('lelah' in esas) || isValidEsasScore(esas.lelah)) &&
+             (!('ngantuk' in esas) || isValidEsasScore(esas.ngantuk)) &&
+             (!('mual' in esas) || isValidEsasScore(esas.mual)) &&
+             (!('nafsu' in esas) || isValidEsasScore(esas.nafsu)) &&
+             (!('sedih' in esas) || isValidEsasScore(esas.sedih)) &&
+             (!('cemas' in esas) || isValidEsasScore(esas.cemas)) &&
+             (!('sejahtera' in esas) || isValidEsasScore(esas.sejahtera));
+    }
+
+    function isValidFlagsList(flags) {
+      return flags is list &&
+             flags.size() == 7 &&
+             flags[0] is bool &&
+             flags[1] is bool &&
+             flags[2] is bool &&
+             flags[3] is bool &&
+             flags[4] is bool &&
+             flags[5] is bool &&
+             flags[6] is bool;
+    }
+
+    function isValidChecksMap(checks) {
+      let allowed = ['obat', 'diet', 'cairan', 'mulut', 'kulit', 'akses', 'batin'];
+      return checks is map &&
+             checks.keys().hasOnly(allowed) &&
+             (!('obat' in checks) || checks.obat is bool) &&
+             (!('diet' in checks) || checks.diet is bool) &&
+             (!('cairan' in checks) || checks.cairan is bool) &&
+             (!('mulut' in checks) || checks.mulut is bool) &&
+             (!('kulit' in checks) || checks.kulit is bool) &&
+             (!('akses' in checks) || checks.akses is bool) &&
+             (!('batin' in checks) || checks.batin is bool);
+    }
+
+    function isValidNullableNumber(val, minVal, maxVal) {
+      return val == null || (val is number && val >= minVal && val <= maxVal);
+    }
+
+    function isValidOptionalContact(data, field) {
+      return !(field in data) || (data[field] is string && data[field].size() <= 200);
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidVisitId(visitId) {
+      return visitId is string &&
+             visitId.matches("^[a-zA-Z0-9_-]{3,80}$");
+    }
+
+    function isValidVisitTime(jam) {
+      return jam is string &&
+             jam.size() <= 5 &&
+             (jam.size() == 0 || jam.matches("^([01]\\d|2[0-3]):[0-5]\\d$"));
+    }
+
+    function isValidPersiapanMap(persiapan) {
+      let allowed = ['kartu', 'riwayat', 'obat', 'lab'];
+      return persiapan is map &&
+             persiapan.keys().hasOnly(allowed) &&
+             (!('kartu' in persiapan) || persiapan.kartu is bool) &&
+             (!('riwayat' in persiapan) || persiapan.riwayat is bool) &&
+             (!('obat' in persiapan) || persiapan.obat is bool) &&
+             (!('lab' in persiapan) || persiapan.lab is bool);
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, uid) {
+      let allowed = [
+        'uid', 'nama', 'email', 'peran', 'statusDialisis',
+        'usia', 'jenisKelamin', 'noRm', 'alamat', 'targetCairan', 'beratKering',
+        'nakesPinHash', 'nakesPinSalt', 'createdAt', 'updatedAt'
+      ];
+      let required = ['uid', 'nama', 'email', 'peran', 'statusDialisis', 'updatedAt'];
+      let validStatus = ['hemodialisis', 'capd', 'konservatif', 'belum'];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.uid is string && data.uid == uid &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 100 &&
+             isValidProfileEmail(data.email) &&
+             data.peran is string && data.peran == 'pasien' &&
+             data.statusDialisis is string && data.statusDialisis in validStatus &&
+             isValidOptionalString(data, 'usia', 20) &&
+             (!('jenisKelamin' in data) || (data.jenisKelamin is string && data.jenisKelamin in ['', 'L', 'P'])) &&
+             isValidOptionalString(data, 'noRm', 40) &&
+             isValidOptionalString(data, 'alamat', 200) &&
+             isValidOptionalString(data, 'targetCairan', 60) &&
+             isValidOptionalString(data, 'beratKering', 30) &&
+             isValidOptionalString(data, 'nakesPinHash', 128) &&
+             isValidOptionalString(data, 'nakesPinSalt', 64) &&
+             (!('createdAt' in data) || isValidTimeField(data.createdAt)) &&
+             isValidTimeField(data.updatedAt);
+    }
+
+    function isValidEntry(data, date) {
+      let allowed = [
+        'date', 'esas', 'flags', 'checks', 'dial',
+        'bengkak', 'bb', 'cairan', 'tidur', 'keluhan', 'savedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, allowed) &&
+             data.date is string && data.date == date &&
+             isValidEsasMap(data.esas) &&
+             isValidFlagsList(data.flags) &&
+             isValidChecksMap(data.checks) &&
+             data.dial is string && data.dial in ['bukan', 'ya', 'lewat'] &&
+             data.bengkak is string && data.bengkak in ['tidak', 'ringan', 'jelas'] &&
+             isValidNullableNumber(data.bb, 0, 300) &&
+             isValidNullableNumber(data.cairan, 0, 5000) &&
+             isValidNullableNumber(data.tidur, 0, 24) &&
+             data.keluhan is string && data.keluhan.size() <= 2000 &&
+             isValidTimeField(data.savedAt);
+    }
+
+    function isValidKontak(data) {
+      let allowed = ['c1', 'c2', 'c3', 'c4', 'c5', 'updatedAt'];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, ['updatedAt']) &&
+             isValidOptionalContact(data, 'c1') &&
+             isValidOptionalContact(data, 'c2') &&
+             isValidOptionalContact(data, 'c3') &&
+             isValidOptionalContact(data, 'c4') &&
+             isValidOptionalContact(data, 'c5') &&
+             isValidTimeField(data.updatedAt);
+    }
+
+    function isValidVisit(data, visitId) {
+      let allowed = [
+        'id', 'tanggal', 'jam', 'jenis', 'status',
+        'lokasi', 'petugas', 'catatan', 'persiapan',
+        'td', 'nadi', 'rr', 'suhu', 'spo2', 'bbVisit',
+        'hasilVisit', 'tindakLanjut',
+        'createdAt', 'updatedAt'
+      ];
+      let required = [
+        'id', 'tanggal', 'jam', 'jenis', 'status',
+        'lokasi', 'petugas', 'catatan', 'persiapan',
+        'createdAt', 'updatedAt'
+      ];
+      let validJenis = ['kontrol', 'dialisis', 'homevisit', 'capd', 'lab', 'lainnya'];
+      let validStatus = ['terjadwal', 'selesai', 'batal'];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.id is string && data.id == visitId &&
+             isValidEntryDate(data.tanggal) &&
+             isValidVisitTime(data.jam) &&
+             data.jenis is string && data.jenis in validJenis &&
+             data.status is string && data.status in validStatus &&
+             data.lokasi is string && data.lokasi.size() <= 160 &&
+             data.petugas is string && data.petugas.size() <= 120 &&
+             data.catatan is string && data.catatan.size() <= 1500 &&
+             isValidPersiapanMap(data.persiapan) &&
+             isValidOptionalString(data, 'td', 30) &&
+             isValidOptionalString(data, 'nadi', 30) &&
+             isValidOptionalString(data, 'rr', 30) &&
+             isValidOptionalString(data, 'suhu', 30) &&
+             isValidOptionalString(data, 'spo2', 30) &&
+             isValidOptionalString(data, 'bbVisit', 30) &&
+             isValidOptionalString(data, 'hasilVisit', 2000) &&
+             isValidOptionalString(data, 'tindakLanjut', 1000) &&
+             isValidTimeField(data.createdAt) &&
+             isValidTimeField(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+                       uidUnchanged(uid) &&
+                       isValidUser(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       uidNotModified() &&
+                       request.resource.data.peran == resource.data.peran &&
+                       isCreatedAtImmutable() &&
+                       isValidUser(request.resource.data, uid);
+      allow delete: if isOwner(uid);
+
+      // Daily ESAS + checklist logs.
+      // Read/delete check ownership only so collection queries (getDocs/orderBy)
+      // succeed without Firestore needing to prove document-ID regex statically.
+      match /entries/{date} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         isValidEntryDate(date) &&
+                         isValidEntry(request.resource.data, date);
+        allow update: if isOwner(uid) &&
+                         isValidEntryDate(date) &&
+                         request.resource.data.date == resource.data.date &&
+                         isValidEntry(request.resource.data, date);
+        allow delete: if isOwner(uid);
+      }
+
+      // Emergency & family contact directory.
+      match /meta/kontak {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidKontak(request.resource.data);
+        allow update: if isOwner(uid) && isValidKontak(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // Visit schedule & consultation notes.
+      // Read/delete check ownership only so collection queries (getDocs/orderBy)
+      // succeed without Firestore needing to prove document-ID regex statically.
+      match /visits/{visitId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         isValidVisitId(visitId) &&
+                         isValidVisit(request.resource.data, visitId);
+        allow update: if isOwner(uid) &&
+                         isValidVisitId(visitId) &&
+                         request.resource.data.id == resource.data.id &&
+                         isCreatedAtImmutable() &&
+                         isValidVisit(request.resource.data, visitId);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Default deny all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

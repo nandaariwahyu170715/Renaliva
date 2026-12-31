@@ -1,0 +1,1 @@
+{"firestore":[{"database":"renaliva","rules":"keperawatan/firestore.rules"}],"hosting":{"ignore":["firebase.json","keperawatan/**","**/.*","**/node_modules/**","*.bak-*","*.zip"],"public":".","rewrites":[{"destination":"/index.html","source":"**"}]}}

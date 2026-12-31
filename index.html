@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Renaliva — Pendamping Perawatan Paliatif. Menemani perjalanan perawatan dengan nyaman dan bermakna: pengkajian BPSS, ESAS, checklist harian, panduan gejala, visit, dan bantuan.">
+<title>Renaliva — Pendamping Perawatan Paliatif</title>
+<style>
+:root{
+  --bg:#f7f3ec;--surface:#fffdf8;--surface2:#f0e9db;--text:#1e2b28;--dim:#5f716b;
+  --border:#e2d9c8;--accent:#0e4f4a;--accent-soft:#dcebe4;--on-accent:#fdfbf4;
+  --amber:#b97a14;--amber-soft:#f7e8c9;--coral:#c2543a;--coral-soft:#f9e2da;
+  --sage:#5d7d5a;--sage-soft:#e3ecd9;--plum:#6d5a7e;--plum-soft:#e9e1f0;--radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12201d;--surface:#1a2c28;--surface2:#223832;--text:#eef3ec;--dim:#a7bab1;
+  --border:#2f4a43;--accent:#7fc9b8;--accent-soft:#23473f;--on-accent:#0c2420;
+  --amber:#e8b45a;--amber-soft:#3d3220;--coral:#eda08a;--coral-soft:#45302a;
+  --sage:#a9c79b;--sage-soft:#2c3d2b;--plum:#c3aed6;--plum-soft:#352d42}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3,.serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:500}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+a{color:var(--accent)}
+.layout{display:flex;gap:2rem;max-width:72rem;margin:0 auto;padding:0 1rem}
+aside{display:none}
+main{flex:1;min-width:0;padding:1.5rem 0 7rem}
+@media(min-width:1024px){
+  aside{display:block;width:16rem;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;padding:2rem .5rem 2rem 0}
+  main{padding:2rem 0 3rem}
+  .mobilebar,.bottomnav{display:none!important}
+}
+.mobilebar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border);
+  padding:calc(.5rem + env(safe-area-inset-top)) 1rem .5rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.mobilebar .t{font-family:Georgia,serif;font-size:1.125rem;line-height:1.25}
+.mobilebar .s{font-size:.75rem;color:var(--dim)}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);
+  border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .row{display:grid;grid-template-columns:repeat(5,1fr)}
+.bottomnav button{background:none;border:0;min-height:3.5rem;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:.1rem;font-size:.68rem;font-weight:700;color:var(--dim);padding:.4rem .2rem}
+.bottomnav button.active{color:var(--accent)}
+.bottomnav .ic{font-size:1.25rem;line-height:1}
+.navsec{margin-bottom:1.25rem}
+.navsec p{margin:0 0 .5rem;padding:0 .25rem;font-size:.72rem;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--dim)}
+.navbtn{display:flex;align-items:center;gap:.7rem;width:100%;min-height:2.75rem;text-align:left;
+  background:none;border:0;border-radius:.75rem;padding:.6rem .9rem;font-size:.9rem;font-weight:600;color:var(--text)}
+.navbtn:hover{background:var(--surface2)}
+.navbtn.active{background:var(--accent);color:var(--on-accent)}
+.pill{display:inline-flex;align-items:center;gap:.45rem;border-radius:999px;background:var(--accent-soft);
+  color:var(--accent);padding:.35rem .9rem;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+.grid2{display:grid;gap:.75rem}
+@media(max-width:429px){[data-action="theme"]{padding:.65rem .8rem}}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+.grid3{display:grid;gap:.75rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;
+  border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);
+  padding:.6rem 1.25rem;font-size:.9rem;font-weight:700;text-decoration:none}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--coral);color:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+label.lbl{display:block;font-size:.9rem;font-weight:600;margin-bottom:.4rem}
+.input{width:100%;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);
+  padding:.65rem .9rem;font-size:1rem;outline:none}
+.input:focus{border-color:var(--accent)}
+textarea.input{resize:vertical}
+.field{margin-bottom:1rem}
+.dim{color:var(--dim)} .small{font-size:.875rem}
+.stickybar{position:sticky;top:5rem;z-index:20;border:1px solid var(--accent);background:var(--accent-soft);
+  border-radius:1rem;padding:.8rem 1rem;margin-bottom:1rem}
+@media(min-width:1024px){.stickybar{top:1rem}}
+.result{border:1px solid var(--accent);background:var(--accent-soft);border-radius:1rem;padding:1rem;margin-top:1.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{min-height:2.75rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+  color:var(--dim);padding:.5rem 1rem;font-size:.9rem;font-weight:600}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.scale{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+@media(min-width:640px){.scale{grid-template-columns:repeat(4,1fr)}}
+.scale button{min-height:2.75rem;border-radius:.75rem;border:1px solid var(--border);
+  background:var(--surface);color:var(--dim);font-size:.9rem;font-weight:600;padding:.5rem}
+.bar{height:.65rem;border-radius:999px;background:var(--surface2);overflow:hidden}
+.bar>div{height:100%;border-radius:999px;background:var(--accent);transition:width .3s}
+.checkitem{display:flex;align-items:center;gap:.9rem;min-height:3.5rem;border:1px solid var(--border);
+  border-radius:1rem;padding:.75rem 1rem;margin-bottom:.6rem;cursor:pointer;background:var(--surface)}
+.checkitem.done{border-color:var(--accent);background:var(--accent-soft)}
+.checkitem input{width:1.5rem;height:1.5rem;accent-color:var(--accent);flex-shrink:0}
+.dangeritem{display:flex;align-items:center;gap:.8rem;min-height:2.75rem;border:1px solid var(--border);
+  border-radius:.75rem;padding:.6rem 1rem;margin-bottom:.5rem;cursor:pointer;font-size:.9rem}
+.dangeritem.on{border-color:var(--coral);background:var(--coral-soft);font-weight:600}
+.dangeritem input{width:1.25rem;height:1.25rem;accent-color:var(--coral);flex-shrink:0}
+.alert{border-radius:.75rem;background:var(--coral-soft);padding:.8rem 1rem;font-size:.9rem;margin-top:.8rem}
+.badge{display:inline-block;border-radius:999px;padding:.2rem .7rem;font-size:.75rem;font-weight:800;text-transform:uppercase}
+details.acc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:.75rem;overflow:hidden}
+details.acc summary{cursor:pointer;padding:.9rem 1.25rem;font-family:Georgia,serif;font-size:1.1rem;list-style:none}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc .body{border-top:1px solid var(--border);padding:1rem 1.25rem;font-size:.9rem}
+.sheetwrap{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow-y:auto;background:var(--bg);
+  border-radius:1.5rem 1.5rem 0 0;padding:1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:1rem;right:1rem;bottom:6rem;z-index:50;max-width:28rem;margin:0 auto;
+  background:var(--accent);color:var(--on-accent);border-radius:1rem;padding:.85rem 1.25rem;
+  text-align:center;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(min-width:1024px){.toast{bottom:2rem}}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:2.25rem}
+.esasrow{margin-bottom:1.1rem}
+.esashead{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:.2rem}
+.esaslabel{display:flex;align-items:center;gap:.7rem;min-width:0}
+.esasicon{flex:0 0 auto;width:2.6rem;height:2.6rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.esasicon svg{width:1.5rem;height:1.5rem}
+.esasdef{display:block;color:var(--dim);font-size:.82rem;font-weight:400;margin-top:.1rem}
+.scorebadge{display:inline-flex;width:2rem;height:2rem;align-items:center;justify-content:center;
+  border-radius:999px;font-size:.9rem;font-weight:800}
+.domaincard{text-align:left;width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.25rem;color:var(--text)}
+.iconball{display:inline-flex;width:2.75rem;height:2.75rem;align-items:center;justify-content:center;
+  border-radius:999px;font-size:1.25rem}
+.breathwrap{display:flex;justify-content:center;margin:1.5rem 0}
+.breath{width:9rem;height:9rem;border-radius:999px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:.9rem;padding:1rem}
+.breath.on{animation:breathe 14s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}40%,55%{transform:scale(1.28)}}
+@media(prefers-reduced-motion:reduce){.breath.on{animation:none}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f3ec;--surface:#fffdf8;--surface2:#f0e9db;--text:#1e2b28;--dim:#5f716b;--border:#e2d9c8;--accent:#0e4f4a;--accent-soft:#dcebe4;--on-accent:#fdfbf4;--amber:#b97a14;--amber-soft:#f7e8c9;--coral:#c2543a;--coral-soft:#f9e2da;--sage:#5d7d5a;--sage-soft:#e3ecd9;--plum:#6d5a7e;--plum-soft:#e9e1f0}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12201d;--surface:#1a2c28;--surface2:#223832;--text:#eef3ec;--dim:#a7bab1;--border:#2f4a43;--accent:#7fc9b8;--accent-soft:#23473f;--on-accent:#0c2420;--amber:#e8b45a;--amber-soft:#3d3220;--coral:#eda08a;--coral-soft:#45302a;--sage:#a9c79b;--sage-soft:#2c3d2b;--plum:#c3aed6;--plum-soft:#352d42}
+ul.tight{margin:.4rem 0;padding-left:1.25rem} ul.tight li{margin-bottom:.35rem}
+.histrow{display:flex;justify-content:space-between;gap:.75rem;padding:.75rem 0;border-top:1px solid var(--border);font-size:.9rem}
+.iconbtn{background:none;border:0;color:var(--coral);min-width:2.5rem;min-height:2.5rem;font-size:1.05rem}
+</style>
+</head>
+<body>
+<header class="mobilebar">
+  <div><div class="t" id="pageTitle">Beranda</div>
+  <div class="s">Renaliva · Pendamping Perawatan Paliatif</div></div>
+  <span style="display:flex;gap:.5rem"><button class="btn ghost" data-action="theme" aria-label="Mode Gelap">🌙 Gelap</button><button class="btn" data-action="open-menu" aria-label="Buka menu kelompok">☰ Menu</button></span>
+</header>
+<div class="layout">
+  <aside>
+    <p><span class="pill">🌿 Renaliva</span></p>
+    <p class="dim small" style="margin:.4rem 0 1.5rem">Pendamping Perawatan Paliatif</p>
+    <p style="margin:0 0 1.25rem"><button class="btn ghost" data-action="theme" aria-label="Mode Gelap">🌙 Gelap</button></p><nav id="sideNav" aria-label="Kelompok menu Renaliva"></nav>
+  </aside>
+  <main id="app"></main>
+</div>
+<nav class="bottomnav" aria-label="Navigasi utama"><div class="row" id="bottomNav"></div></nav>
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+<script>
+"use strict";
+/* Renaliva — Pendamping Perawatan Paliatif (prototipe mandiri satu file).
+   Update 2026-12-31: materi Keperawatan.rar digabungkan (panduan gejala,
+   kartu komunikasi, FICA, tanda vital & persiapan visit, kontak 5 peran,
+   keputusan cuci darah, referensi, berat kering/batas cairan) tanpa
+   menghapus unsur revisi BPSS. Firebase dari arsip belum dihubungkan:
+   data tersimpan di localStorage peramban ini. Bukan diagnosis; hasil
+   pengkajian perlu ditinjau tenaga kesehatan yang merawat. */
+const LS_KEY = "renaliva-v1";
+/* ESAS-r persis gambar Bos 2026-12-31: urutan, label, dan definisi untuk pasien. */
+const ESAS = ["Nyeri","Kelelahan","Kantuk","Mual","Kurang Nafsu Makan","Sesak Napas","Depresi","Kecemasan","Kesejahteraan"];
+const ESAS_DEFS = [
+  "Rasa sakit atau tidak nyaman secara fisik",
+  "Kekurangan energi fisik (lemas)",
+  "Perasaan mengantuk atau sulit terjaga",
+  "Sensasi tidak nyaman di perut",
+  "Penurunan keinginan makan/minum",
+  "Kesulitan bernapas (engap)",
+  "Perasaan sedih atau kehilangan harapan",
+  "Perasaan gugup, khawatir, atau tegang",
+  "Perasaan tidak nyaman secara keseluruhan"
+];
+const ESAS_ICONS = [
+  ["#2a7f76",'<circle cx="12" cy="10" r="3.2"/><path d="M12 2.5v2.4M5 5l1.7 1.7M19 5l-1.7 1.7M3.5 11h2.4M18.1 11h2.4M6 20c1-3 3.2-4.5 6-4.5S17 17 18 20"/>'],
+  ["#7a9a4d",'<rect x="7" y="4" width="10" height="17" rx="2"/><path d="M10 4V2.8h4V4M10 17.5h4"/>'],
+  ["#d9a521",'<path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 8.6 4.5 4.5 0 0 0 7 18z"/>'],
+  ["#d97b29",'<path d="M10 3v4c0 2-3 3-3 6a5 5 0 0 0 10 0c0-1.8-1-3-2.4-3.8C13.2 8.4 12 7.4 12 5.5V3"/><path d="M10 13.5c1.2 1 2.8 1 4 0"/>'],
+  ["#c2544a",'<path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11"/><path d="M17 3c-1.8 2-2.5 4.5-2.5 7 0 1.7 1 2.5 2.5 2.5V21M17 3v9.5"/>'],
+  ["#7d5ba6",'<path d="M12 4v6"/><path d="M12 10c-2-1-4.5-1.2-6 .2C4.6 11.4 4 14 4.6 17c.4 2.2 2 3.4 4 3.2 1.8-.2 3.4-1.4 3.4-3.4V10z"/><path d="M12 10c2-1 4.5-1.2 6 .2 1.4 1.2 2 3.8 1.4 6.8-.4 2.2-2 3.4-4 3.2-1.8-.2-3.4-1.4-3.4-3.4V10z"/>'],
+  ["#4a7fb5",'<path d="M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 5.6 4.5 4.5 0 0 0 7 15z"/><path d="M8.5 18l-.8 2M12.5 18l-.8 2M16.5 18l-.8 2"/>'],
+  ["#2a8a9c",'<path d="M13 2 5 13.5h5L9.5 22 19 10h-5.5L13 2z" fill="currentColor" stroke="none"/>'],
+  ["#3a7ca5",'<circle cx="9" cy="8.5" r="3"/><path d="M3.5 20c.7-3.4 2.8-5 5.5-5s4.8 1.6 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16 15.2c2.3.2 3.9 1.7 4.5 4.8"/>']
+];
+function esasIcon(i){
+  const ic=ESAS_ICONS[i]||ESAS_ICONS[0];
+  return '<span class="esasicon" style="background:'+ic[0]+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ic[1]+"</svg></span>";
+}
+const DANGER = ["Sesak napas berat atau napas sangat cepat","Nyeri hebat yang tidak berkurang dengan obat","Demam tinggi atau menggigil hebat","Muntah terus-menerus, tidak bisa makan/minum","Perdarahan yang tidak berhenti","Penurunan kesadaran, sangat mengantuk, sulit dibangunkan","Tidak bisa menelan obat sama sekali","Gelisah berat atau kebingungan mendadak"];
+const QUESTIONS = {
+  psikologis:["Kecemasan tentang kondisi dan masa depan","Perasaan sedih atau kehilangan semangat","Ketakutan menghadapi perubahan kondisi","Kesulitan menerima kondisi saat ini","Kesulitan mengatasi emosi sehari-hari","Kebutuhan berbicara dengan konselor atau psikolog"],
+  sosial:["Dukungan keluarga terasa kurang","Beban pendamping utama (caregiver) terasa berat","Komunikasi antaranggota keluarga terasa sulit","Beban biaya perawatan","Lingkungan rumah kurang mendukung perawatan","Merasa terisolasi dari lingkungan sosial"],
+  spiritual:["Hati terasa tidak tenang","Kehilangan makna atau tujuan hidup","Kebutuhan menjalankan ibadah/keyakinan belum terpenuhi","Perasaan bersalah atau penyesalan yang mengganggu","Kebutuhan didampingi pemuka agama atau pendamping rohani","Kehilangan harapan"]
+};
+const DOMAINS = {
+  biologis:{label:"Biologis",icon:"〰",color:"var(--accent)",soft:"var(--accent-soft)",desc:"ESAS, tanda bahaya, dan keluhan hari ini"},
+  psikologis:{label:"Psikologis",icon:"🧠",color:"var(--plum)",soft:"var(--plum-soft)",desc:"Emosi, kecemasan, penerimaan, dan koping"},
+  sosial:{label:"Sosial",icon:"👥",color:"var(--amber)",soft:"var(--amber-soft)",desc:"Keluarga, caregiver, dukungan, dan lingkungan"},
+  spiritual:{label:"Spiritual",icon:"✨",color:"var(--sage)",soft:"var(--sage-soft)",desc:"Makna, ketenangan batin, dan kebutuhan rohani"}
+};
+const CHECKLIST = [
+  ["Minum obat sesuai jadwal","Sesuai resep dan jam yang ditentukan"],
+  ["Memantau nyeri dan keluhan hari ini","Catat perubahan yang dirasakan"],
+  ["Makan dan minum secukupnya","Porsi kecil tapi sering juga boleh"],
+  ["Menjaga kebersihan diri dan mulut","Mandi/seka, sikat gigi, ganti pakaian"],
+  ["Posisi nyaman dan gerak ringan bila mampu","Ubah posisi berkala, duduk atau berjalan ringan"],
+  ["Waktu bersama keluarga / dukungan emosional","Ngobrol, ditemani, atau sekadar hadir"],
+  ["Memenuhi kebutuhan spiritual atau ibadah","Sesuai keyakinan dan kenyamanan pasien"]
+];
+const CHECKLIST_ADVICE = [
+  "Obat belum diminum: berikan sesuai jadwal resep sekarang, jangan menggandakan dosis berikutnya.",
+  "Nyeri/keluhan belum dipantau: tanyakan skala nyeri dan keluhan utama hari ini, catat di Biologis (ESAS).",
+  "Makan-minum belum cukup: tawarkan porsi kecil dan minum sedikit-sedikit, jangan memaksa.",
+  "Kebersihan belum terjaga: bantu seka/mandi, sikat gigi, dan ganti pakaian agar badan segar.",
+  "Posisi/gerak belum dibantu: ubah posisi perlahan dan ajak duduk atau gerak ringan bila mampu.",
+  "Waktu keluarga belum ada: luangkan waktu menemani dan ngobrol, kehadiran saja sudah membantu.",
+  "Kebutuhan spiritual belum terpenuhi: fasilitasi ibadah/doa sesuai keyakinan dan kenyamanan pasien."
+];
+const SYMPTOM_ADVICE = {
+  "Nyeri":"Berikan obat nyeri sesuai jadwal resep tanpa menunggu nyeri hebat, bantu posisi paling nyaman, dan catat skala nyerinya.",
+  "Kelelahan":"Prioritaskan aktivitas yang paling bermakna, istirahat singkat di siang hari, dan bantu aktivitas harian secukupnya.",
+  "Kantuk":"Jaga ritme tidur malam, bangunkan perlahan untuk obat/makan, dan perhatikan apakah kantuknya jauh lebih berat dari biasanya.",
+  "Mual":"Makan porsi kecil tapi sering, minum sedikit-sedikit, hindari makanan berlemak/berbau tajam, obat antimual sesuai resep.",
+  "Kurang Nafsu Makan":"Tawarkan porsi kecil tapi sering dengan makanan kesukaan, jaga kebersihan mulut, dan jangan memaksa makan banyak.",
+  "Sesak Napas":"Dudukkan tegak dengan bantal penopang, longgarkan pakaian, arahkan kipas angin ke wajah, dan temani dengan tenang.",
+  "Depresi":"Temani dan beri ruang bercerita tanpa dihakimi; bila kesedihan menetap, pertimbangkan konseling psikologis.",
+  "Kecemasan":"Temani dengan tenang, coba latihan napas perlahan di menu Spiritual & Emosional, dan sampaikan kecemasan ke tim perawatan.",
+  "Kesejahteraan":"Tanyakan hal apa yang paling mengganggu hari ini, lalu fokus bantu satu hal itu dulu bersama keluarga."
+};
+const DURATIONS = [["baru","Baru hari ini / < 1 minggu"],["1-4-minggu","1–4 minggu"],["1-3-bulan","1–3 bulan"],["lebih-3-bulan","Lebih dari 3 bulan"]];
+const PATTERNS = [["menetap","Menetap terus"],["hilang-timbul","Hilang-timbul"],["memberat","Makin memberat"],["membaik","Makin membaik"]];
+const NAV = [
+  ["Utama",[["beranda","Beranda","🏠"],["ringkasan","Ringkasan BPSS","📋"]]],
+  ["Pengkajian BPSS",[["biologis","1 · Biologis","〰"],["psikologis","2 · Psikologis","🧠"],["sosial","3 · Sosial","👥"],["spiritual","4 · Spiritual","✨"]]],
+  ["Pendampingan Harian",[["checklist","5 · Checklist Harian","✔"],["panduan","6 · Panduan Gejala","📖"],["dukungan","7 · Spiritual & Emosional","🌸"]]],
+  ["Layanan",[["visit","8 · Visit","📅"],["bantuan","9 · Bantuan","🛟"],["preferensi","Preferensi Perawatan","♥"]]],
+  ["Lainnya",[["akun","Akun & Biodata","👤"],["edukasi","Edukasi & Referensi","🎓"],["privasi","Privasi & Persetujuan","🛡"]]]
+];
+const TITLES = {beranda:"Beranda",biologis:"Biologis",psikologis:"Psikologis",sosial:"Sosial",spiritual:"Spiritual",ringkasan:"Ringkasan BPSS",checklist:"Checklist Harian",panduan:"Panduan Gejala",dukungan:"Spiritual & Emosional",visit:"Visit",bantuan:"Bantuan",preferensi:"Preferensi Perawatan",edukasi:"Edukasi & Referensi",privasi:"Privasi & Persetujuan",akun:"Akun & Biodata"};
+function emptyState(){return{assessments:[],checklists:{},reflections:[],visits:[],settings:{patientName:"",caregiverName:"",important:"",place:"",decisionMaker:"",wishes:"",avoid:"",nurseName:"",nursePhone:"",facility:"",emergencyName:"",emergencyPhone:"",consent:false,consentAt:null,nakesPinHash:"",fullName:"",age:null,gender:"",birthDate:"",address:"",phone:"",medicalRecordNo:"",careStatus:"",diagnosis:"",stage:"",comorbid:"",dryWeight:"",fluidLimit:"",dialysisUnit:"",dialysisPhone:"",hospitalName:"",hospitalPhone:"",spiritualName:"",spiritualPhone:"",email:"",passwordHash:"",sessionToken:""}}}
+let db;
+try{db=JSON.parse(localStorage.getItem(LS_KEY))||emptyState()}catch(e){db=emptyState()}
+if(!db.settings)db=emptyState();
+db.settings=Object.assign(emptyState().settings,db.settings);
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(db))}catch(e){}}
+/* Migrasi urutan ESAS lama -> ESAS-r gambar Bos, skor lama tetap menempel
+   pada gejala yang sama: lama [Nyeri,Kelelahan,Mual,Sedih,Cemas,Mengantuk,
+   Nafsu makan menurun,Sesak napas,Kesejahteraan umum] -> baru. */
+if(db.settings.esasOrderVersion!==2){
+  const OLD_TO_NEW=[0,1,3,6,7,2,4,5,8];
+  (db.assessments||[]).forEach(a=>{
+    if(a&&a.domain==="biologis"&&Array.isArray(a.scores)){
+      const next=Array(9).fill(0);
+      OLD_TO_NEW.forEach((ni,oi)=>{next[ni]=a.scores[oi]||0});
+      a.scores=next;
+    }
+  });
+  db.settings.esasOrderVersion=2;
+  save();
+}
+let page="beranda";
+let toastTimer=null;
+function toast(msg){
+  document.getElementById("toastRoot").innerHTML='<div class="toast" role="status">'+esc(msg)+"</div>";
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{document.getElementById("toastRoot").innerHTML=""},4200);
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function todayKey(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+function fmtDate(key){return new Date(key+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function fmtDT(iso){return new Date(iso).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function latest(domain){return db.assessments.find(a=>a.domain===domain)}
+function ratio(a){if(!a||!a.scores.length)return 0;const max=a.domain==="biologis"?10:3;
+  return a.scores.reduce((s,v)=>s+v,0)/a.scores.length/max}
+function levelLabel(r){return r<.25?"Ringan · terkendali":r<.5?"Sedang":r<.75?"Perlu perhatian":"Perlu perhatian segera"}
+function levelColor(r){return r<.25?"var(--sage)":r<.5?"var(--amber)":"var(--coral)"}
+function durLabel(v){const o=DURATIONS.find(d=>d[0]===v);return o?o[1]:""}
+function patLabel(v){const o=PATTERNS.find(d=>d[0]===v);return o?o[1]:""}
+function chronic(duration,pattern){
+  if(!duration)return null;
+  let base;
+  if(duration==="baru")base={label:"Cenderung akut / baru",color:"var(--amber)",soft:"var(--amber-soft)",
+    detail:"Keluhan yang baru muncul kurang dari 1 minggu umumnya tergolong akut. Pantau 1–2 hari ke depan; bila tidak membaik atau memberat, sampaikan ke tenaga kesehatan."};
+  else if(duration==="1-4-minggu")base={label:"Subakut — perlu dipantau",color:"var(--amber)",soft:"var(--amber-soft)",
+    detail:"Keluhan 1–4 minggu berada di antara akut dan kronis. Catat perkembangannya tiap hari dan bahas pada visit berikutnya, lebih cepat bila mengganggu aktivitas."};
+  else if(duration==="1-3-bulan")base={label:"Mengarah kronis",color:"var(--plum)",soft:"var(--plum-soft)",
+    detail:"Keluhan yang berlangsung 1–3 bulan mulai mengarah ke kronis. Fokus pendampingan adalah kenyamanan dan pengendalian gejala jangka panjang bersama tim perawatan."};
+  else base={label:"Cenderung kronis",color:"var(--plum)",soft:"var(--plum-soft)",
+    detail:"Keluhan yang menetap lebih dari 3 bulan umumnya digolongkan kronis. Perawatan berfokus pada kenyamanan, kualitas hidup, dan penyesuaian obat berkala bersama tenaga kesehatan."};
+  if(pattern==="memberat"){base.detail+=" Karena polanya makin memberat, jangan menunggu jadwal visit — hubungi tenaga kesehatan lebih cepat.";
+    base.color="var(--coral)";base.soft="var(--coral-soft)"}
+  else if(pattern==="membaik")base.detail+=" Kabar baiknya pola keluhan makin membaik — lanjutkan perawatan yang sedang berjalan dan tetap pantau.";
+  else if(pattern==="hilang-timbul")base.detail+=" Pola hilang-timbul membantu dicatat pemicunya (aktivitas, makanan, jam obat) untuk dibahas dengan tenaga kesehatan.";
+  return base;
+}
+function chronicBadge(duration,pattern){
+  const c=chronic(duration,pattern);
+  if(!c)return '<p style="background:var(--surface2);border-radius:.75rem;padding:.8rem 1rem" class="small dim">Isi durasi keluhan di atas agar muncul indikasi apakah gangguannya cenderung akut atau kronis.</p>';
+  return '<div style="background:'+c.soft+';border-radius:.75rem;padding:.8rem 1rem" aria-live="polite">'
+    +'<p class="small" style="margin:0"><strong style="color:'+c.color+'">Indikasi: '+esc(c.label)
+    +(pattern?" · pola "+esc(patLabel(pattern).toLowerCase()):"")+"</strong></p>"
+    +'<p class="small" style="margin:.3rem 0 0">'+esc(c.detail)+"</p>"
+    +'<p class="dim" style="font-size:.75rem;margin:.4rem 0 0">Ini indikasi dari durasi yang diisi, bukan diagnosis. Tetap perlu ditinjau tenaga kesehatan yang merawat.</p></div>';
+}
+function durPatFields(duration,pattern,action){
+  const chips=(opts,val)=>opts.map(o=>'<button type="button" class="chip'+(val===o[0]?" on":"")+'" data-action="'+action+'" data-value="'+o[0]+'" aria-pressed="'+(val===o[0])+'">'+esc(o[1])+"</button>").join("");
+  return '<div class="field"><span class="lbl">Sejak kapan keluhan utama dirasakan?</span><div class="chips">'
+    +chips(DURATIONS,duration)+'</div></div><div class="field"><span class="lbl">Polanya bagaimana?</span><div class="chips">'
+    +chips(PATTERNS,pattern)+"</div></div>";
+}
+function sectionTitle(t,d){return '<h2 style="font-size:1.9rem;margin:.2rem 0 .3rem">'+esc(t)+"</h2>"
+  +(d?'<p class="dim small" style="margin:0 0 1.25rem">'+esc(d)+"</p>":"")}
+function applyTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem("renaliva-theme",theme)}catch(e){}
+  document.querySelectorAll('[data-action="theme"]').forEach(b=>{
+    b.textContent=theme==="dark"?"☀ Terang":"🌙 Gelap";
+    b.setAttribute("aria-label",theme==="dark"?"Mode Terang":"Mode Gelap");
+  });
+}
+function initTheme(){
+  let saved=null;
+  try{saved=localStorage.getItem("renaliva-theme")}catch(e){}
+  const theme=(saved==="dark"||saved==="light")?saved
+    :(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  applyTheme(theme);
+}
+function go(next){page=next;closeMenu();render();window.scrollTo({top:0})}
+function renderNav(){
+  const html=NAV.map(sec=>'<div class="navsec"><p>'+esc(sec[0])+"</p>"
+    +sec[1].map(it=>'<button type="button" class="navbtn'+(page===it[0]?" active":"")+'" data-action="go" data-page="'+it[0]+'"><span aria-hidden="true">'+it[2]+"</span>"+esc(it[1])+"</button>").join("")
+    +"</div>").join("");
+  document.getElementById("sideNav").innerHTML=html;
+  const bottom=[["beranda","Beranda","🏠"],["biologis","BPSS","〰"],["checklist","Checklist","✔"],["visit","Visit","📅"],["bantuan","Bantuan","🛟"]];
+  document.getElementById("bottomNav").innerHTML=bottom.map(it=>{
+    const active=page===it[0]||(it[0]==="biologis"&&["psikologis","sosial","spiritual","ringkasan"].includes(page));
+    return '<button type="button" class="'+(active?"active":"")+'" data-action="go" data-page="'+it[0]+'" aria-label="'+it[1]+'"><span class="ic" aria-hidden="true">'+it[2]+"</span>"+it[1]+"</button>"}).join("");
+  document.getElementById("pageTitle").textContent=TITLES[page];
+}
+function openMenu(){
+  document.getElementById("sheetRoot").innerHTML=
+    '<div class="sheetwrap" data-action="close-menu"><div class="sheet" role="dialog" aria-modal="true" aria-label="Menu kelompok Renaliva">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">'
+    +'<h2 style="margin:0;font-size:1.5rem">Pilih kelompok</h2>'
+    +'<button type="button" class="btn ghost" data-action="close-menu" aria-label="Tutup menu kelompok">✕</button></div>'
+    +NAV.map(sec=>'<div class="navsec"><p>'+esc(sec[0])+"</p>"
+      +sec[1].map(it=>'<button type="button" class="navbtn'+(page===it[0]?" active":"")+'" data-action="go" data-page="'+it[0]+'"><span aria-hidden="true">'+it[2]+"</span>"+esc(it[1])+"</button>").join("")
+      +"</div>").join("")
+    +"</div></div>";
+}
+function closeMenu(){document.getElementById("sheetRoot").innerHTML=""}
+function checklistOf(date){return db.checklists[date]||{items:[false,false,false,false,false,false,false],note:"",complaint:"",duration:"",pattern:""}}
+function nextVisit(){const t=todayKey();return db.visits.filter(v=>v.status==="terjadwal"&&v.date>=t)
+  .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]}
+function pageBeranda(){
+  const cl=checklistOf(todayKey());
+  const done=cl.items.filter(Boolean).length;
+  const filled=Object.keys(DOMAINS).filter(d=>latest(d)).length;
+  const nv=nextVisit();
+  const name=(db.settings.fullName||db.settings.patientName||"").trim();
+  const sessionEmail=localStorage.getItem("renaliva-session")||"";
+  let h='<p><span class="pill">🌿 Renaliva · Pendamping Perawatan Paliatif</span></p>'
+    +'<h1 style="font-size:2.6rem;line-height:1.15;margin:1rem 0">Menemani perjalanan perawatan dengan nyaman dan bermakna</h1>'
+    +'<p class="dim" style="max-width:42rem">Panduan bagi pasien dan keluarga dalam menjalani perawatan paliatif. Kenali kebutuhan pasien, pantau kondisi harian, serta dapatkan dukungan fisik, psikologis, sosial, dan spiritual untuk meningkatkan kualitas hidup.</p>'
+    +(name?'<p style="font-weight:700;color:var(--accent)">Halo, pendamping '+esc(name)+'. Semoga hari ini lebih ringan.</p>':"")
+    +'<div class="btnrow"><button class="btn" data-action="go" data-page="biologis">Mulai Pengkajian BPSS ›</button>'
+    +'<button class="btn ghost" data-action="go" data-page="checklist">✔ Checklist Hari Ini ('+done+' dari 7)</button></div>'
+    +'<h2 style="font-size:1.5rem;margin:2rem 0 .8rem">Empat ranah kebutuhan (BPSS)</h2><div class="grid2">';
+  Object.keys(DOMAINS).forEach((d,i)=>{
+    const m=DOMAINS[d],l=latest(d),r=l?ratio(l):null;
+    h+='<button type="button" class="domaincard" data-action="go" data-page="'+d+'" aria-label="Buka pengkajian '+m.label+'">'
+      +'<span class="iconball" style="background:'+m.soft+';color:'+m.color+'">'+m.icon+"</span>"
+      +'<span class="serif" style="display:block;font-size:1.25rem;margin-top:.7rem">'+(i+1)+". "+m.label+"</span>"
+      +'<span class="dim small" style="display:block;margin-top:.2rem">'+m.desc+"</span>"
+      +'<span class="small" style="display:block;margin-top:.7rem;font-weight:800;color:'+(r===null?"var(--dim)":levelColor(r))+'">'
+      +(r===null?"Belum dikaji — ketuk untuk mulai":levelLabel(r)+" · "+fmtDT(l.createdAt))+"</span></button>";
+  });
+  h+='</div><div class="grid3" style="margin-top:.75rem">'
+    +'<section class="card"><p class="dim small" style="margin:0;font-weight:600">Checklist hari ini</p>'
+    +'<p class="serif" style="font-size:1.9rem;margin:.2rem 0">'+done+' <span class="dim" style="font-size:1.1rem">dari 7</span></p>'
+    +'<div class="bar" role="progressbar" aria-valuenow="'+done+'" aria-valuemin="0" aria-valuemax="7" aria-label="Progres checklist hari ini"><div style="width:'+(done/7*100)+'%"></div></div>'
+    +'<p style="margin:.7rem 0 0"><button class="btn ghost" data-action="go" data-page="checklist">Buka checklist</button></p></section>'
+    +'<section class="card"><p class="dim small" style="margin:0;font-weight:600">Ranah BPSS terkaji</p>'
+    +'<p class="serif" style="font-size:1.9rem;margin:.2rem 0">'+filled+' <span class="dim" style="font-size:1.1rem">dari 4</span></p>'
+    +'<p class="dim small">Lengkapi keempatnya agar ringkasan kebutuhan lebih utuh.</p>'
+    +'<p style="margin:.7rem 0 0"><button class="btn ghost" data-action="go" data-page="ringkasan">Lihat ringkasan</button></p></section>'
+    +'<section class="card"><p class="dim small" style="margin:0;font-weight:600">Visit berikutnya</p>'
+    +(nv?'<p class="serif" style="font-size:1.25rem;margin:.3rem 0">'+esc(nv.kind)+'</p><p class="dim small">'+fmtDate(nv.date)
+        +(nv.time?" · pukul "+esc(nv.time):"")+(nv.provider?" · "+esc(nv.provider):"")+"</p>"
+      :'<p class="dim small">Belum ada jadwal visit. Jadwalkan kunjungan rumah, kontrol, atau telekonsultasi.</p>')
+    +'<p style="margin:.7rem 0 0"><button class="btn ghost" data-action="go" data-page="visit">Kelola visit</button></p></section></div>';
+  if(!sessionEmail){
+    h+='<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
+      +'<div><h3 style="margin:0;font-size:1.25rem">Akun &amp; Biodata Pasien</h3>'
+      +'<p class="dim small" style="margin:.3rem 0 0">'+(db.settings.email
+        ?"Masuk dengan email pasien untuk melihat biodata dan pendampingan Anda."
+        :"Daftar dengan biodata lengkap dan PIN Nakes agar pendampingan tercatat atas nama pasien.")+"</p></div>"
+      +'<button class="btn" data-action="go" data-page="akun">'+(db.settings.email?"Masuk":"Daftar &amp; Masuk")+"</button></div></section>";
+  }
+  if(!db.settings.consent){
+    h+='<section class="card" style="border-color:var(--amber);background:var(--amber-soft)">'
+      +'<h3 style="margin:0 0 .4rem;font-size:1.15rem">🛡 Persetujuan penyimpanan data</h3>'
+      +'<p class="small" style="margin:0">Data pengkajian dan checklist yang Anda isi tersimpan di peramban ini (localStorage). Baca penjelasan privasi dan berikan persetujuan agar pendampingan tercatat dengan aman.</p>'
+      +'<p style="margin:.7rem 0 0"><button class="btn ghost" data-action="go" data-page="privasi">Baca &amp; berikan persetujuan</button></p></section>';
+  }
+  h+='<p class="dim small">Renaliva adalah pendamping pencatatan, bukan pengganti penilaian tenaga kesehatan. Hasil pengkajian perlu ditinjau bersama dokter/perawat yang merawat.</p>';
+  return h;
+}
+
+/* ---------- Biologis: ESAS + tanda bahaya + keluhan + durasi/pola ---------- */
+let bio=null;
+function bioDraft(){
+  if(!bio){const l=latest("biologis");
+    bio={scores:l?l.scores.slice(0,9):Array(9).fill(0),flags:l?l.flags.slice(0,8):Array(8).fill(false),
+      note:l?l.note:"",duration:l?l.duration||"":"",pattern:l?l.pattern||"":""}}
+  return bio;
+}
+function bioComputed(){
+  const d=bioDraft();
+  const avg=d.scores.reduce((s,v)=>s+v,0)/d.scores.length;
+  const ranked=ESAS.map((label,i)=>({label,score:d.scores[i]||0})).sort((a,b)=>b.score-a.score);
+  return{avg,dominant:ranked[0]&&ranked[0].score>0?ranked[0]:null,
+    top:ranked.filter(x=>x.score>=4),danger:d.flags.filter(Boolean).length};
+}
+function bioStickyText(){
+  const c=bioComputed(),d=bioDraft(),ind=chronic(d.duration,d.pattern);
+  let t="Hasil sementara: rata-rata ESAS "+c.avg.toFixed(1)+"/10 · "+levelLabel(c.avg/10)
+    +(c.dominant?" · keluhan dominan "+c.dominant.label+" "+c.dominant.score+"/10":"")
+    +(c.danger>0?" · "+c.danger+" tanda bahaya!":"");
+  t+="\n"+(ind?"Indikasi gangguan: "+ind.label+(d.pattern?", pola "+patLabel(d.pattern).toLowerCase():"")+". "
+      +(c.dominant&&c.dominant.score>=4?"Saran: "+SYMPTOM_ADVICE[c.dominant.label]:"Saran lengkap ada tepat di bawah tombol simpan.")
+    :"Pilih durasi keluhan di bawah ini agar indikasi akut/kronisnya langsung muncul di sini.");
+  return t;
+}
+function bioResultHTML(){
+  const c=bioComputed(),d=bioDraft();
+  let h='<h3 style="margin:0 0 .4rem;font-size:1.25rem">Hasil &amp; Saran</h3>'
+    +'<p class="small" style="margin:0"><strong>Sakit/keluhan dominan:</strong> '
+    +(c.dominant?esc(c.dominant.label)+" ("+c.dominant.score+"/10), rata-rata ESAS "+c.avg.toFixed(1)+"/10 — "+levelLabel(c.avg/10).toLowerCase()+"."
+      :"semua gejala ESAS masih 0. Geser skala gejala di atas bila ada keluhan hari ini.")
+    +(d.note.trim()?" Keluhan lain: “"+esc(d.note.trim())+"”.":"")+"</p>"
+    +'<div style="margin-top:.8rem">'+chronicBadge(d.duration,d.pattern)+"</div>";
+  if(c.top.length){
+    h+='<p class="small" style="font-weight:800;margin:.9rem 0 .3rem">Saran perawatan mandiri untuk gejala yang menonjol:</p><ul class="tight small">'
+      +c.top.slice(0,3).map(x=>"<li><strong>"+esc(x.label)+" "+x.score+"/10:</strong> "+esc(SYMPTOM_ADVICE[x.label])+"</li>").join("")+"</ul>";
+  }else{
+    h+='<p class="small" style="margin:.9rem 0 0">Gejala tergolong ringan saat ini. Lanjutkan checklist harian, obat sesuai jadwal, dan pantau perubahan keluhan.</p>';
+  }
+  h+='<p class="alert"><strong>Segera hubungi tenaga kesehatan</strong> bila ada tanda bahaya'
+    +(c.danger>0?" — saat ini "+c.danger+" tanda bahaya tercentang, jangan menunggu!":", gejala skor 7–10, atau keluhan makin memberat.")
+    +" Hasil ini bukan diagnosis dan perlu ditinjau tenaga kesehatan.</p>"
+    +(c.danger>0?'<div class="btnrow"><button class="btn" data-action="go" data-page="bantuan">🛟 Hubungi Bantuan Sekarang</button></div>':"");
+  return h;
+}
+function pageBiologis(){
+  const d=bioDraft();
+  let h=sectionTitle("1 · Biologis","ESAS-r (Edmonton Symptom Assessment System), tanda bahaya, dan keluhan lain yang dirasakan hari ini.")
+    +'<div class="stickybar" aria-live="polite"><p class="small" style="margin:0;font-weight:700;white-space:pre-line" id="bioSticky">'
+    +esc(bioStickyText())+"</p></div>"
+    +'<section class="card"><h3 style="margin:0 0 .3rem;font-size:1.25rem">Keluhan utama: sejak kapan &amp; polanya?</h3>'
+    +'<p class="dim small" style="margin:0 0 1rem">Dari sini langsung terlihat indikasi gangguannya cenderung akut atau kronis, tanpa perlu scroll ke bawah.</p>'
+    +durPatFields(d.duration,d.pattern,"bio-durpat")
+    +'<div id="bioChronic">'+chronicBadge(d.duration,d.pattern)+"</div></section>"
+    +'<section class="card"><h3 style="margin:0 0 .3rem;font-size:1.25rem">ESAS-r — skala gejala hari ini</h3>'
+    +'<p class="dim small">Sembilan gejala ESAS-r beserta definisinya untuk pasien. Geser tiap gejala: 0 = tidak ada, 10 = paling berat yang bisa dibayangkan.</p>';
+  ESAS.forEach((item,i)=>{
+    const v=d.scores[i]||0;
+    const col=v>=7?"var(--coral)":v>=4?"var(--amber)":"var(--sage)";
+    const soft=v>=7?"var(--coral-soft)":v>=4?"var(--amber-soft)":"var(--sage-soft)";
+    h+='<div class="esasrow"><div class="esashead"><label for="esas-'+i+'" style="font-weight:600" class="small esaslabel">'+esasIcon(i)
+      +'<span>'+esc(item)+'<span class="esasdef">'+esc(ESAS_DEFS[i])+"</span></span></label>"
+      +'<span class="scorebadge" id="esasBadge-'+i+'" style="background:'+soft+";color:"+col+'">'+v+"</span></div>"
+      +'<input type="range" id="esas-'+i+'" min="0" max="10" step="1" value="'+v+'" data-esas="'+i+'" aria-label="Skor ESAS-r '+esc(item)+' — '+esc(ESAS_DEFS[i])+'">'
+      +'<div class="dim" style="display:flex;justify-content:space-between;font-size:.75rem"><span>0 · tidak ada</span><span>10 · terberat</span></div></div>';
+  });
+  h+='</section><section class="card"><h3 style="margin:0 0 .3rem;font-size:1.25rem">⚠ Tanda bahaya</h3>'
+    +'<p class="dim small">Centang bila dialami hari ini. Bila ada satu saja, segera hubungi tenaga kesehatan atau layanan darurat.</p>';
+  DANGER.forEach((sign,i)=>{
+    h+='<label class="dangeritem'+(d.flags[i]?" on":"")+'"><input type="checkbox" data-danger="'+i+'"'
+      +(d.flags[i]?" checked":"")+' aria-label="Tanda bahaya: '+esc(sign)+'">'+esc(sign)+"</label>";
+  });
+  const c=bioComputed();
+  if(c.danger>0){
+    h+='<div class="alert"><strong>'+c.danger+' tanda bahaya tercentang.</strong> Jangan menunggu jadwal visit — hubungi tenaga kesehatan sekarang, atau layanan darurat 112/119 bila kondisi mengancam.'
+      +'<div class="btnrow"><button class="btn" data-action="go" data-page="bantuan">🛟 Buka Bantuan &amp; Kontak</button></div></div>';
+  }
+  h+='</section><section class="card"><label class="lbl" for="bioNote">Keluhan lain yang dirasakan hari ini</label>'
+    +'<textarea class="input" id="bioNote" rows="4" maxlength="800" placeholder="Mis. mulut kering, sulit tidur karena batuk, kaki bengkak…">'+esc(d.note)+"</textarea>"
+    +'<div class="btnrow"><button class="btn" data-action="save-bio">Simpan Pengkajian Biologis</button>'
+    +'<button class="btn ghost" data-action="go" data-page="psikologis">Lanjut ke Psikologis ›</button></div>'
+    +'<div class="result" id="bioResult" aria-live="polite">'+bioResultHTML()+"</div></section>";
+  const hist=db.assessments.filter(a=>a.domain==="biologis").slice(0,7);
+  if(hist.length){
+    h+='<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Riwayat ESAS</h3>';
+    hist.forEach(a=>{
+      const avg=a.scores.reduce((s,v)=>s+v,0)/Math.max(1,a.scores.length);
+      const dg=a.flags.filter(Boolean).length;
+      h+='<div class="histrow"><div><strong>Rata-rata ESAS '+avg.toFixed(1)+" · "+levelLabel(avg/10)+"</strong>"
+        +'<div class="dim">'+fmtDT(a.createdAt)+(dg>0?" · "+dg+" tanda bahaya":"")
+        +(a.duration?" · durasi "+esc(durLabel(a.duration).toLowerCase()):"")
+        +(a.note?" · “"+esc(a.note)+"”":"")+"</div></div>"
+        +'<button class="iconbtn" data-action="del-assessment" data-id="'+a.id+'" aria-label="Hapus riwayat ESAS '+fmtDT(a.createdAt)+'">🗑</button></div>';
+    });
+    h+="</section>";
+  }
+  return h;
+}
+function refreshBio(){
+  const st=document.getElementById("bioSticky");
+  if(st)st.textContent=bioStickyText();
+  const r=document.getElementById("bioResult");
+  if(r)r.innerHTML=bioResultHTML();
+  const ch=document.getElementById("bioChronic");
+  if(ch)ch.innerHTML=chronicBadge(bioDraft().duration,bioDraft().pattern);
+}
+/* ---------- Psikologis / Sosial / Spiritual ---------- */
+const DOMAIN_INTRO={
+  psikologis:{title:"2 · Psikologis",desc:"Emosi, kecemasan, ketakutan, penerimaan, koping, dan kebutuhan konseling. Nilai seberapa mengganggu tiap hal akhir-akhir ini.",noteLabel:"Catatan perasaan / hal yang ingin disampaikan",ph:"Mis. sering menangis malam hari, takut merepotkan keluarga…",next:"sosial",nextLabel:"Lanjut ke Sosial"},
+  sosial:{title:"3 · Sosial",desc:"Keluarga, pendamping utama (caregiver), dukungan, ekonomi, dan lingkungan tempat perawatan.",noteLabel:"Catatan dukungan keluarga & lingkungan",ph:"Mis. anak bergantian jaga, biaya obat terasa berat bulan ini…",next:"spiritual",nextLabel:"Lanjut ke Spiritual"},
+  spiritual:{title:"4 · Spiritual",desc:"Keyakinan yang inklusif, makna hidup, kebutuhan ibadah, dan pendampingan rohani sesuai kepercayaan pasien.",noteLabel:"Catatan kebutuhan spiritual",ph:"Mis. ingin didampingi pemuka agama, ingin berdoa bersama keluarga…",next:"ringkasan",nextLabel:"Lihat Ringkasan BPSS"}
+};
+const SCALE=["Tidak mengganggu","Ringan","Sedang","Berat"];
+const domainDrafts={};
+function domainDraft(domain){
+  if(!domainDrafts[domain]){const l=latest(domain);
+    domainDrafts[domain]={scores:l?l.scores.slice(0,6):Array(6).fill(0),note:l?l.note:""}}
+  return domainDrafts[domain];
+}
+function pageDomain(domain){
+  const meta=DOMAINS[domain],intro=DOMAIN_INTRO[domain],d=domainDraft(domain);
+  const r=d.scores.reduce((s,v)=>s+v,0)/(d.scores.length*3);
+  let h=sectionTitle(intro.title,intro.desc)+'<section class="card">';
+  QUESTIONS[domain].forEach((q,qi)=>{
+    h+='<div class="field"><span class="lbl">'+(qi+1)+". "+esc(q)+'</span><div class="scale">'
+      +SCALE.map((label,v)=>{
+        const on=d.scores[qi]===v;
+        return '<button type="button" data-action="domain-score" data-domain="'+domain+'" data-q="'+qi+'" data-v="'+v+'" aria-pressed="'+on+'" aria-label="'+esc(q)+": "+label+'"'
+          +(on?' style="background:'+meta.soft+";border-color:"+meta.color+';color:var(--text)"':"")+">"+v+" · "+label+"</button>"}).join("")
+      +"</div></div>";
+  });
+  h+='<p class="dim small">Gambaran saat ini: <strong style="color:'+levelColor(r)+'">'+levelLabel(r)+"</strong></p>"
+    +'<label class="lbl" for="domainNote">'+esc(intro.noteLabel)+"</label>"
+    +'<textarea class="input" id="domainNote" rows="3" maxlength="800" placeholder="'+esc(intro.ph)+'">'+esc(d.note)+"</textarea>"
+    +'<div class="btnrow"><button class="btn" data-action="save-domain" data-domain="'+domain+'">Simpan Pengkajian '+meta.label+"</button>"
+    +'<button class="btn ghost" data-action="go" data-page="'+intro.next+'">'+intro.nextLabel+" ›</button></div></section>";
+  const hist=db.assessments.filter(a=>a.domain===domain).slice(0,5);
+  if(hist.length){
+    h+='<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Riwayat '+meta.label+"</h3>";
+    hist.forEach(a=>{
+      const rr=ratio(a);
+      h+='<div class="histrow"><div><strong style="color:'+levelColor(rr)+'">'+levelLabel(rr)+"</strong>"
+        +'<div class="dim">'+fmtDT(a.createdAt)+(a.note?" · “"+esc(a.note)+"”":"")+"</div></div>"
+        +'<button class="iconbtn" data-action="del-assessment" data-id="'+a.id+'" aria-label="Hapus riwayat '+meta.label+" "+fmtDT(a.createdAt)+'">🗑</button></div>';
+    });
+    h+="</section>";
+  }
+  return h;
+}
+
+/* ---------- Ringkasan BPSS ---------- */
+const DOMAIN_ADVICE={
+  biologis:"Sampaikan gejala dengan skor tertinggi ke tenaga kesehatan pada visit berikutnya, atau lebih cepat bila ada tanda bahaya.",
+  psikologis:"Beri ruang untuk bercerita tanpa dihakimi. Bila kesedihan/kecemasan menetap, pertimbangkan konseling psikologis.",
+  sosial:"Libatkan keluarga dalam pembagian tugas pendampingan dan diskusikan beban biaya/lingkungan dengan tim perawatan.",
+  spiritual:"Fasilitasi kebutuhan ibadah dan pendampingan rohani sesuai keyakinan pasien, dengan cara yang inklusif dan menghormati."
+};
+function pageRingkasan(){
+  const cl=checklistOf(todayKey()),done=cl.items.filter(Boolean).length;
+  const bioL=latest("biologis");
+  const top=bioL?ESAS.map((label,i)=>({label,score:bioL.scores[i]||0})).filter(x=>x.score>=4).sort((a,b)=>b.score-a.score):[];
+  const dangers=bioL?DANGER.filter((_,i)=>bioL.flags[i]):[];
+  const nv=nextVisit();
+  let h=sectionTitle("Ringkasan BPSS","Gambaran kebutuhan pasien dari pengkajian terakhir tiap ranah, untuk dibahas bersama tenaga kesehatan.");
+  if(dangers.length){
+    h+='<section class="card" style="border-color:var(--coral);background:var(--coral-soft)">'
+      +'<h3 style="margin:0 0 .5rem;font-size:1.25rem">⚠ Tanda bahaya pada pengkajian terakhir</h3><ul class="tight small">'
+      +dangers.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>"
+      +'<div class="btnrow"><button class="btn" data-action="go" data-page="bantuan">🛟 Hubungi Bantuan</button></div></section>';
+  }
+  h+='<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center;margin-bottom:.8rem">'
+    +'<h3 style="margin:0;font-size:1.25rem">Biodata pasien</h3>'
+    +'<button class="btn ghost" data-action="go" data-page="akun">Akun &amp; Biodata</button></div>'
+    +biodataSummaryHTML()+"</section>";
+  h+='<div class="grid2">';
+  Object.keys(DOMAINS).forEach(domain=>{
+    const m=DOMAINS[domain],l=latest(domain),r=l?ratio(l):null;
+    h+='<section class="card" style="margin:0"><div style="display:flex;gap:.8rem;align-items:center">'
+      +'<span class="iconball" style="background:'+m.soft+";color:"+m.color+'">'+m.icon+"</span><div>"
+      +'<h3 style="margin:0;font-size:1.25rem">'+m.label+"</h3>"
+      +'<p class="dim" style="font-size:.75rem;margin:0">'+(l?"Terakhir dikaji "+fmtDT(l.createdAt):"Belum pernah dikaji")+"</p></div></div>";
+    if(r!==null){
+      h+='<p style="font-weight:800;color:'+levelColor(r)+';margin:.8rem 0 .4rem">'+levelLabel(r)+"</p>"
+        +'<div class="bar" role="progressbar" aria-valuenow="'+Math.round(r*100)+'" aria-valuemin="0" aria-valuemax="100" aria-label="Tingkat kebutuhan '+m.label+'"><div style="width:'+Math.max(4,r*100)+"%;background:"+levelColor(r)+'"></div></div>'
+        +(l.note?'<p class="dim small">“'+esc(l.note)+'”</p>':"")
+        +(domain==="biologis"&&l.duration?'<div style="margin-top:.7rem">'+chronicBadge(l.duration,l.pattern||"")+"</div>":"")
+        +'<p class="small">'+DOMAIN_ADVICE[domain]+"</p>";
+    }else{
+      h+='<p class="dim small">Ranah ini belum dikaji, jadi kebutuhannya belum tergambar.</p>';
+    }
+    h+='<p style="margin:.5rem 0 0"><button class="btn ghost" data-action="go" data-page="'+domain+'">'
+      +(l?"Kaji ulang ":"Mulai pengkajian ")+m.label+"</button></p></section>";
+  });
+  h+="</div>";
+  if(top.length){
+    h+='<section class="card" style="margin-top:1rem"><h3 style="margin:0 0 .6rem;font-size:1.25rem">Gejala ESAS yang menonjol (skor ≥ 4)</h3><div class="chips">'
+      +top.map(x=>'<span class="badge" style="background:'+(x.score>=7?"var(--coral-soft)":"var(--amber-soft)")+";color:"+(x.score>=7?"var(--coral)":"var(--amber)")+';text-transform:none;font-size:.85rem;padding:.4rem .9rem">'
+        +esc(x.label)+" · "+x.score+"/10</span>").join("")+"</div>"
+      +'<p style="margin:.8rem 0 0"><button class="btn ghost" data-action="go" data-page="panduan">Lihat panduan mengelola gejala</button></p></section>';
+  }
+  h+='<div class="grid2" style="margin-top:1rem">'
+    +'<section class="card" style="margin:0"><h3 style="margin:0;font-size:1.1rem">Checklist hari ini</h3>'
+    +'<p class="serif" style="font-size:1.9rem;margin:.2rem 0">'+done+' <span class="dim" style="font-size:1.1rem">dari 7 selesai</span></p>'
+    +'<button class="btn ghost" data-action="go" data-page="checklist">Buka checklist harian</button></section>'
+    +'<section class="card" style="margin:0"><h3 style="margin:0;font-size:1.1rem">Visit berikutnya</h3>'
+    +(nv?'<p class="small"><strong>'+esc(nv.kind)+"</strong> · "+fmtDate(nv.date)+(nv.time?" pukul "+esc(nv.time):"")+(nv.provider?" · "+esc(nv.provider):"")+"</p>"
+      :'<p class="dim small">Belum ada jadwal visit.</p>')
+    +'<button class="btn ghost" data-action="go" data-page="visit">Kelola visit</button></section></div>'
+    +'<p class="dim small" style="margin-top:1rem">Ringkasan ini membantu keluarga dan tim perawatan melihat ranah yang paling butuh perhatian. Ini bukan diagnosis otomatis — keputusan perawatan tetap bersama tenaga kesehatan yang merawat.</p>';
+  return h;
+}
+
+/* ---------- Checklist Harian + Hasil & Saran langsung ---------- */
+let checklistDate=todayKey();
+function saveChecklist(){
+  const cl=checklistOf(checklistDate);
+  db.checklists[checklistDate]=cl;save();
+}
+function checklistHasil(done){
+  return done===7?"Sangat baik — semua kebutuhan dasar hari ini terpenuhi."
+    :done>=5?"Baik — tinggal sedikit lagi."
+    :done>=3?"Cukup — masih ada yang perlu dibantu hari ini."
+    :"Perlu dibantu — mulai dari saran paling atas di bawah.";
+}
+function checklistResultHTML(){
+  const cl=checklistOf(checklistDate);
+  const done=cl.items.filter(Boolean).length;
+  const undone=CHECKLIST.map((it,i)=>i).filter(i=>!cl.items[i]);
+  const bioL=latest("biologis");
+  const dom=bioL?ESAS.map((label,i)=>({label,score:bioL.scores[i]||0})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)[0]:null;
+  let h='<h3 style="margin:0 0 .4rem;font-size:1.25rem">Hasil &amp; Saran</h3>'
+    +'<p class="small" style="margin:0"><strong>'+done+' dari 7 selesai.</strong> '+checklistHasil(done)+"</p>";
+  if(undone.length){
+    h+='<p class="small" style="font-weight:800;margin:.9rem 0 .3rem">Saran berikutnya, dari yang paling penting:</p><ul class="tight small">'
+      +undone.slice(0,3).map(i=>"<li>"+esc(CHECKLIST_ADVICE[i])+"</li>").join("")+"</ul>"
+      +(undone.length>3?'<p class="dim small">Masih ada '+(undone.length-3)+' hal lain yang belum dilakukan — kerjakan bertahap, tidak harus sekaligus.</p>':"");
+  }else{
+    h+='<p class="small" style="margin:.9rem 0 0">Semua checklist selesai. Pertahankan ritme ini, istirahat cukup, dan pantau keluhan besok pagi.</p>';
+  }
+  h+='<div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem">'
+    +'<label class="lbl" for="clComplaint">Sakit / keluhan utamanya apa hari ini?</label>'
+    +'<input class="input" id="clComplaint" maxlength="200" value="'+esc(cl.complaint)+'" placeholder="Mis. nyeri punggung, sesak, mual, sulit tidur…">'
+    +(dom?'<p class="dim small">Dari ESAS terakhir, keluhan dominan: <strong style="color:var(--text)">'
+      +esc(dom.label)+" "+dom.score+"/10</strong>. "+esc(SYMPTOM_ADVICE[dom.label])+"</p>":"")
+    +'<div style="margin-top:1rem">'+durPatFields(cl.duration,cl.pattern,"cl-durpat")+"</div>"
+    +chronicBadge(cl.duration,cl.pattern)+"</div>"
+    +'<p class="alert"><strong>Segera hubungi tenaga kesehatan</strong> bila muncul tanda bahaya: sesak berat, nyeri hebat tak berkurang dengan obat, demam tinggi, muntah terus, perdarahan, atau penurunan kesadaran. Hasil ini bukan diagnosis dan perlu ditinjau tenaga kesehatan.</p>'
+    +'<div class="btnrow"><button class="btn ghost" data-action="go" data-page="biologis">〰 Isi ESAS di Biologis</button>'
+    +'<button class="btn ghost" data-action="go" data-page="bantuan">🛟 Kontak Bantuan</button></div>';
+  return h;
+}
+function pageChecklist(){
+  const cl=checklistOf(checklistDate);
+  const done=cl.items.filter(Boolean).length;
+  const ind=chronic(cl.duration,cl.pattern);
+  let h=sectionTitle("5 · Checklist Harian","Tujuh hal sederhana untuk hari yang lebih nyaman. Centang yang sudah dilakukan — tersimpan otomatis, hasil & sarannya langsung muncul di bawah daftar.")
+    +'<div class="stickybar" aria-live="polite"><p class="small" style="margin:0;font-weight:700">Hasil sementara: '
+    +done+" dari 7 · "+checklistHasil(done)+(ind?" Keluhan "+ind.label.toLowerCase()+".":"")+"</p></div>"
+    +'<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-end">'
+    +'<div><label class="lbl" for="clDate">Tanggal</label>'
+    +'<input class="input" style="width:auto" type="date" id="clDate" value="'+checklistDate+'">'
+    +'<p class="dim small" style="margin:.4rem 0 0">'+fmtDate(checklistDate)+"</p></div>"
+    +'<div style="text-align:right"><p class="serif" style="font-size:2.4rem;margin:0;line-height:1">'+done
+    +' <span class="dim" style="font-size:1.2rem">dari 7</span></p>'
+    +'<p class="small" style="font-weight:700;color:var(--accent);margin:.3rem 0 0">'
+    +(done===7?"Semua selesai. Terima kasih sudah mendampingi hari ini.":done>=4?"Sudah lebih dari separuh, lanjutkan perlahan.":"Mulai dari yang paling mudah dulu.")
+    +'</p></div></div><div class="bar" style="margin:1rem 0" role="progressbar" aria-valuenow="'+done
+    +'" aria-valuemin="0" aria-valuemax="7" aria-label="Progres checklist harian"><div style="width:'+(done/7*100)+'%"></div></div>';
+  CHECKLIST.forEach((it,i)=>{
+    const on=cl.items[i];
+    h+='<label class="checkitem'+(on?" done":"")+'"><input type="checkbox" data-check="'+i+'"'+(on?" checked":"")
+      +' aria-label="'+esc(it[0])+'"><span><span style="display:block;font-weight:600'+(on?";text-decoration:line-through;opacity:.7":"")
+      +'">'+(i+1)+". "+esc(it[0])+'</span><span class="dim small">'+esc(it[1])+"</span></span>"
+      +(on?'<span style="margin-left:auto;color:var(--accent);font-weight:800">✓</span>':"")+"</label>";
+  });
+  h+='<div class="result" aria-live="polite">'+checklistResultHTML()+"</div>"
+    +'<div style="margin-top:1.25rem"><label class="lbl" for="clNote">Catatan hari ini</label>'
+    +'<textarea class="input" id="clNote" rows="3" maxlength="600" placeholder="Mis. hari ini nafsu makan membaik, sempat duduk di teras…">'+esc(cl.note)+"</textarea>"
+    +'<div class="btnrow"><button class="btn" data-action="save-cl-note">Simpan Catatan</button></div></div></section>';
+  const dates=Object.keys(db.checklists).sort().reverse().slice(0,7);
+  if(dates.length){
+    h+='<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Riwayat checklist</h3>';
+    dates.forEach(date=>{
+      const e=db.checklists[date];
+      h+='<div class="histrow"><button type="button" data-action="cl-date" data-date="'+date+'" style="background:none;border:0;text-align:left;font-weight:600;color:var(--text);padding:0" aria-label="Lihat checklist '+fmtDate(date)+'">'
+        +fmtDate(date)+(e.note?'<span class="dim" style="display:block;font-weight:400">“'+esc(e.note)+'”</span>':"")+"</button>"
+        +'<span class="badge" style="background:var(--accent-soft);color:var(--accent);text-transform:none;font-size:.85rem">'
+        +e.items.filter(Boolean).length+" dari 7</span></div>";
+    });
+    h+="</section>";
+  }
+  return h;
+}
+/* ---------- Panduan Gejala + akhir hayat ---------- */
+const GUIDES=[
+  ["Nyeri",["Berikan obat nyeri sesuai jadwal resep, jangan menunggu nyeri menjadi hebat.","Bantu posisi paling nyaman, kompres hangat/dingin bila terasa membantu.","Catat skala nyeri (ESAS) dan apa yang memicu/meredakannya."],
+   "Nyeri hebat tidak berkurang setelah obat, atau nyeri baru yang mendadak dan berbeda dari biasanya."],
+  ["Sesak napas",["Dudukkan tegak dengan bantal penopang, longgarkan pakaian.","Udara sejuk dari kipas angin ke arah wajah sering membantu.","Temani dengan tenang, ajak napas perlahan; kecemasan memperberat sesak."],
+   "Sesak berat, bibir membiru, tidak bisa bicara satu kalimat penuh, atau napas sangat cepat."],
+  ["Mual dan muntah",["Makan porsi kecil tapi sering, hindari makanan berlemak dan berbau tajam.","Minum sedikit-sedikit; jahe hangat bisa membantu sebagian orang.","Obat antimual sesuai resep, diminum sebelum makan bila dianjurkan."],
+   "Muntah terus-menerus, tidak bisa minum, tanda dehidrasi (sangat haus, urine sangat sedikit)."],
+  ["Sembelit",["Cukupi cairan dan serat sesuai kemampuan makan pasien.","Gerak ringan dan jadwal buang air besar yang teratur.","Obat pencahar hanya sesuai anjuran tenaga kesehatan."],
+   "Tidak buang air besar lebih dari 3 hari disertai nyeri perut, muntah, atau perut sangat kembung."],
+  ["Kelelahan",["Prioritaskan aktivitas yang paling bermakna, sisanya boleh dilewatkan.","Istirahat singkat di siang hari, jaga ritme tidur malam.","Bantu aktivitas harian tanpa mengambil alih semuanya."],
+   "Kelelahan mendadak jauh lebih berat dari biasanya, disertai pucat, sesak, atau demam."],
+  ["Gelisah",["Periksa penyebab sederhana: nyeri, ingin buang air, posisi tidak nyaman, ruangan terlalu panas.","Suasana tenang, pencahayaan lembut, suara keluarga yang dikenal.","Jangan menahan/mengikat; dampingi agar tidak jatuh."],
+   "Gelisah berat, kebingungan mendadak, berteriak terus, atau membahayakan diri/orang lain."],
+  ["Gatal (materi Keperawatan)",["Potong kuku pendek dan rapi. Bila gatal sulit ditahan, tepuk atau tekan kulit, jangan menggaruk.","Oleskan pelembap tanpa pewangi setelah mandi, dua kali sehari atau lebih. Mandi dengan air suam kuku, bukan air panas.","Pakai pakaian katun yang longgar dan jaga ruangan tidak terlalu panas.","Sampaikan ke tim dialisis, karena gatal dapat berkaitan dengan kadar fosfat atau kecukupan cuci darah. Obat gatal hanya sesuai resep."],
+   "Gatal membuat pasien tidak bisa tidur; kulit lecet, luka garukan, kemerahan, atau bernanah; gatal disertai ruam setelah minum obat baru."],
+  ["Batas cairan, garam, dan rasa haus (materi Keperawatan)",["Ikuti batas minum harian dari tim dialisis dan hitung semua cairan: air, teh, sup, buah berair, dan es.","Atasi haus dengan berkumur, menyikat gigi, mengulum es batu kecil (dihitung dalam jatah), atau permen tanpa gula yang terasa asam.","Kurangi garam dan makanan asin karena memicu haus.","Timbang berat badan di jam yang sama setiap hari dan catat."],
+   "Berat badan naik cepat melebihi batas yang ditetapkan tim dialisis; bengkak di kaki, wajah, atau perut yang bertambah; pasien sulit mematuhi batas cairan karena haus berat — bicarakan agar dicarikan jalan keluar."],
+  ["Mengantuk berlebihan (materi Keperawatan)",["Perhatikan apakah mulai setelah obat baru atau perubahan dosis, lalu sampaikan ke tenaga kesehatan.","Kantuk yang meningkat dapat berkaitan dengan penumpukan ureum. Sampaikan agar tim menilai kecukupan cuci darah.","Atur kegiatan penting saat pasien paling segar dan pastikan tempat tidur aman."],
+   "Sulit dibangunkan; bingung atau bicara tidak nyambung yang baru muncul; otot menyentak atau kejang."],
+  ["Nafsu makan menurun (materi Keperawatan)",["Tawarkan makanan kesukaan dalam porsi kecil. Jangan memaksa.","Tanyakan ke tim atau ahli gizi apakah pantangan makan boleh dilonggarkan, terutama bila pasien sangat lemah atau menjalani perawatan tanpa cuci darah.","Perawatan mulut sebelum makan membantu mengurangi rasa logam di mulut."],
+   "Tidak mau minum sama sekali seharian disertai lemas berat; nyeri atau sulit menelan yang baru muncul."],
+  ["Sedih dan depresi (materi Keperawatan)",["Akui bahwa cuci darah rutin dan pembatasan makan dan minum adalah beban berat. Dengarkan tanpa buru-buru menghibur.","Pertahankan rutinitas dan kehadiran orang yang dicintai.","Sampaikan ke tenaga kesehatan. Konseling atau pendampingan rohani dapat membantu."],
+   "Pasien berkata ingin menyakiti diri atau tidak ingin hidup — temani dan hubungi tenaga kesehatan atau layanan darurat segera."],
+  ["Cemas dan gelisah (materi Keperawatan)",["Temani, bicara pelan, dan jaga ruangan tetap tenang.","Latihan napas dalam atau putar musik atau lantunan doa yang disukai.","Tanyakan apa yang paling dikhawatirkan, termasuk soal cuci darah, lalu sampaikan ke tenaga kesehatan."],
+   "Gelisah hebat atau bingung yang tidak reda; panik disertai sesak."],
+  ["Rasa tidak nyaman menyeluruh (materi Keperawatan)",["Cari gejala yang paling mengganggu dan atasi satu per satu.","Tanyakan kebutuhan spiritual, sosial, dan praktis yang belum terpenuhi.","Sampaikan ke tenaga kesehatan agar rencana perawatan bisa disesuaikan."],
+   "Keluhan menyeluruh makin berat dalam beberapa hari."],
+  ["Kram otot dan kaki gelisah (materi Keperawatan)",["Regangkan otot yang kram perlahan, lalu pijat lembut atau kompres hangat.","Untuk kaki gelisah, coba pijat betis, jalan sebentar, atau mandi air hangat sebelum tidur.","Catat apakah terjadi saat atau setelah cuci darah, lalu sampaikan ke tim."],
+   "Kram hebat dan berulang selama cuci darah; kelemahan otot yang makin berat."],
+  ["Sulit tidur (materi Keperawatan)",["Atur rutinitas tidur, redupkan lampu, dan kurangi kafein serta tidur siang yang terlalu lama.","Atasi pemicunya: gatal, kram, kaki gelisah, nyeri, atau sesak saat berbaring.","Doa atau musik tenang sebelum tidur. Obat tidur hanya atas resep karena dosisnya perlu disesuaikan."],
+   "Tidak tidur beberapa malam berturut-turut; gelisah malam hari disertai bingung."],
+  ["Perawatan mulut dan bibir kering (materi Keperawatan)",["Sikat gigi, gusi, dan lidah dengan sikat lembut 2 sampai 3 kali sehari. Rasa logam dan napas berbau amonia dapat terjadi akibat ureum.","Berkumur lalu buang. Air yang tertelan dihitung dalam jatah cairan.","Lembapkan bibir dengan pelembap berbasis air. Hindari petroleum jelly bila pasien memakai oksigen."],
+   "Sariawan atau bercak putih yang menyakitkan sehingga sulit makan; mulut berdarah."],
+  ["Perawatan akses cuci darah (materi Keperawatan)",["Rasakan getaran (thrill) pada fistula setiap hari dan jaga lengan fistula tetap bersih.","Jangan ukur tekanan darah, ambil darah, atau pasang infus di lengan fistula. Hindari pakaian, jam, atau beban yang menekan.","Jaga kateter atau selang CAPD tetap kering dan tertutup. Cuci tangan sebelum menyentuhnya."],
+   "Getaran fistula hilang; akses merah, bengkak, nyeri, atau keluar nanah; perdarahan dari akses yang tidak berhenti dengan penekanan; kateter bergeser atau terlepas, cairan CAPD keruh, atau perut nyeri."],
+  ["Perawatan kulit dan pencegahan luka tekan (materi Keperawatan)",["Ubah posisi minimal tiap 2 jam bila pasien banyak berbaring.","Pasang bantal penyangga di tumit, tulang ekor, dan pinggul.","Jaga kulit bersih dan kering, serta seprai rata tanpa lipatan.","Jangan memijat area yang kemerahan."],
+   "Kemerahan yang tidak hilang, kulit lecet, atau luka terbuka; luka berbau, bernanah, atau melebar."]
+];
+const COMM_CARDS=[
+  ["Tubuh",[["Nyeri","Saya merasa nyeri."],["Sesak napas","Saya sesak napas."],["Gatal","Kulit saya gatal."],["Kram otot","Otot atau kaki saya kram."],["Mual","Saya merasa mual."],["Haus","Saya haus. Tolong bantu sesuai jatah cairan saya."],["Lapar","Saya lapar."],["Dingin","Saya kedinginan."],["Ke toilet","Saya perlu ke toilet."],["Ubah posisi","Tolong ubah posisi saya."],["Sulit tidur","Saya sulit tidur."]]],
+  ["Perasaan",[["Cemas atau takut","Saya cemas dan takut."],["Sedih","Saya merasa sedih."],["Ingin ditemani","Tolong temani saya."],["Ingin sendiri dulu","Saya ingin sendiri dulu."],["Ingin istirahat","Saya ingin istirahat."]]],
+  ["Batin, keluarga, dan keputusan",[["Ingin berdoa","Saya ingin berdoa."],["Pemuka agama","Saya ingin bertemu pemuka agama."],["Bertemu keluarga","Saya ingin bertemu keluarga."],["Bicara soal cuci darah","Saya ingin membicarakan soal cuci darah dengan dokter."],["Terima kasih","Terima kasih sudah merawat saya."],["Saya sayang kalian","Saya sayang kalian."]]]
+];
+let commMsg="";
+function pagePanduan(){
+  let h=sectionTitle("6 · Panduan Gejala","Cara sederhana membantu di rumah, dan kapan harus menghubungi tenaga kesehatan. Panduan ini tidak menggantikan anjuran dokter/perawat yang merawat. Topik bertanda materi Keperawatan berasal dari arsip Keperawatan Renaliva, termasuk perawatan ginjal/dialisis bila relevan, dan perlu ditinjau nakes sebelum dipakai klinis.");
+  GUIDES.forEach((g,i)=>{
+    h+='<details class="acc"'+(i===0?" open":"")+'><summary>'+esc(g[0])+'</summary><div class="body">'
+      +'<p style="font-weight:700;margin-top:0">Yang bisa dilakukan di rumah:</p><ul class="tight">'
+      +g[1].map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>"
+      +'<p class="alert"><strong>Hubungi tenaga kesehatan bila:</strong> '+esc(g[2])+"</p></div></details>";
+  });
+  h+='<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.5rem">💬 Kartu komunikasi</h3>'
+    +'<p class="dim small">Untuk pasien yang sulit bicara, misalnya karena sangat lemas atau mengantuk. Ketuk kartu agar pesan tampil besar dan mudah dibaca orang di sekitar atau petugas.</p>'
+    +'<div aria-live="polite" style="background:var(--accent-soft);border-radius:.75rem;padding:1rem;text-align:center;margin:.8rem 0"><p class="serif" style="font-size:1.6rem;margin:0">'
+    +(commMsg?esc(commMsg):"Pesan pasien (ketuk kartu untuk mengubah)")+"</p></div>"
+    +COMM_CARDS.map(g=>'<p class="small" style="font-weight:700;margin:.8rem 0 .4rem">'+esc(g[0])+'</p><div class="chips">'
+      +g[1].map(c=>'<button type="button" class="chip" data-action="comm-card" data-msg="'+esc(c[1])+'">'+esc(c[0])+"</button>").join("")+"</div>").join("")
+    +'<div class="btnrow"><button class="btn ghost" data-action="comm-clear">Hapus pesan</button></div></section>';
+  h+='<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.5rem">🌙 Tanda mendekati akhir hayat</h3>'
+    +'<p class="dim small">Pada hari-hari terakhir, tubuh perlahan mengurangi aktivitasnya. Tanda berikut umum terjadi dan tidak selalu berarti penderitaan — tim perawatan dapat membantu menjaga kenyamanan.</p>'
+    +'<ul class="tight small"><li>Tidur lebih banyak, sulit dibangunkan, kesadaran menurun bertahap.</li>'
+    +"<li>Nafsu makan dan minum sangat berkurang; menelan menjadi sulit.</li>"
+    +"<li>Napas tidak teratur: kadang cepat, kadang berhenti beberapa detik.</li>"
+    +"<li>Tangan dan kaki terasa dingin, kulit tampak pucat atau berbintik.</li>"
+    +"<li>Produksi urine berkurang dan berwarna lebih pekat.</li>"
+    +"<li>Gelisah, meracau, atau sebaliknya sangat tenang dan menarik diri.</li></ul>"
+    +'<h4 class="serif" style="font-size:1.1rem;margin:1.2rem 0 .4rem">Yang bisa dilakukan keluarga</h4>'
+    +'<ul class="tight small"><li>Basahi bibir dan mulut dengan kapas basah; jangan memaksa makan/minum.</li>'
+    +"<li>Ubah posisi perlahan dan jaga kulit tetap bersih dan kering.</li>"
+    +"<li>Bicara lembut dan sentuh dengan hangat — pendengaran sering bertahan paling akhir.</li>"
+    +"<li>Fasilitasi doa/ibadah dan kehadiran orang-orang terkasih sesuai keinginan pasien.</li>"
+    +"<li>Hubungi tenaga kesehatan untuk penyesuaian obat kenyamanan dan pendampingan.</li></ul>"
+    +'<div class="btnrow"><button class="btn ghost" data-action="go" data-page="preferensi">♥ Preferensi Perawatan</button>'
+    +'<button class="btn ghost" data-action="go" data-page="bantuan">🛟 Kontak Bantuan</button></div></section>';
+  return h;
+}
+
+/* ---------- Spiritual & Emosional ---------- */
+const AFFIRMATIONS=[
+  "Hari ini cukup dijalani satu langkah kecil dalam satu waktu.",
+  "Kehadiran Anda di sisi pasien adalah bentuk perawatan itu sendiri.",
+  "Tidak apa-apa merasa lelah dan sedih; itu tanda Anda peduli.",
+  "Kenyamanan hari ini lebih penting daripada kesempurnaan.",
+  "Anda tidak harus menanggung semuanya sendirian — minta bantuan itu wajar."
+];
+let breathing=false,breathTimer=null,affirmation=0,reflectionDraft="";
+function setBreathing(on){
+  breathing=on;
+  clearTimeout(breathTimer);
+  const circle=document.getElementById("breathCircle");
+  const btn=document.getElementById("breathBtn");
+  if(!circle)return;
+  circle.classList.toggle("on",on);
+  if(btn)btn.textContent=on?"Berhenti":"Mulai Bernapas";
+  if(!on){circle.textContent="Siap memulai";return}
+  const phases=[["Tarik napas perlahan…",4000],["Tahan sejenak…",4000],["Hembuskan perlahan…",6000]];
+  let i=0;
+  const run=()=>{if(!breathing)return;const c=document.getElementById("breathCircle");
+    if(!c){breathing=false;return}
+    c.textContent=phases[i%3][0];breathTimer=setTimeout(()=>{i++;run()},phases[i%3][1])};
+  run();
+}
+function pageDukungan(){
+  let h=sectionTitle("7 · Spiritual & Emosional","Ruang tenang untuk pasien dan pendamping: napas, grounding, dan refleksi. Sesuai keyakinan masing-masing, tanpa paksaan.")
+    +'<section class="card" style="text-align:center"><h3 style="margin:0;font-size:1.25rem">💨 Latihan napas tenang</h3>'
+    +'<div class="breathwrap"><div class="breath'+(breathing?" on":"")+'" id="breathCircle" aria-live="polite">Siap memulai</div></div>'
+    +'<p class="dim small">Tarik napas 4 hitungan, tahan 4, hembuskan 6. Ulangi beberapa putaran.</p>'
+    +'<div class="btnrow" style="justify-content:center"><button class="btn" id="breathBtn" data-action="breath">'
+    +(breathing?"Berhenti":"Mulai Bernapas")+"</button></div></section>"
+    +'<div class="grid2"><section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Grounding 5-4-3-2-1</h3>'
+    +'<p class="dim small">Saat cemas datang, sebutkan perlahan di sekitar Anda:</p><ul class="tight small">'
+    +"<li><strong>5</strong> hal yang bisa dilihat</li><li><strong>4</strong> hal yang bisa disentuh</li>"
+    +"<li><strong>3</strong> suara yang bisa didengar</li><li><strong>2</strong> aroma yang bisa dicium</li>"
+    +"<li><strong>1</strong> rasa yang bisa dirasakan</li></ul></section>"
+    +'<section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">☀ Penguat hari ini</h3>'
+    +'<p class="serif" style="font-size:1.25rem;line-height:1.5">“'+esc(AFFIRMATIONS[affirmation])+'”</p>'
+    +'<button class="btn ghost" data-action="affirmation">Tampilkan penguat lain</button></section></div>'
+    +'<section class="card" style="margin-top:1rem"><label class="lbl" for="reflection">Refleksi hari ini</label>'
+    +'<p class="dim small">Tuliskan perasaan, rasa syukur, atau hal yang ingin disampaikan. Hanya tersimpan di peramban ini.</p>'
+    +'<textarea class="input" id="reflection" rows="4" maxlength="1000" placeholder="Hari ini saya merasa…">'+esc(reflectionDraft)+"</textarea>"
+    +'<p id="reflectionError" class="small" style="color:var(--coral);font-weight:700"></p>'
+    +'<div class="btnrow"><button class="btn" data-action="save-reflection">Simpan Refleksi</button></div>';
+  if(db.reflections.length){
+    h+='<div style="margin-top:1rem">';
+    db.reflections.slice(0,7).forEach(r=>{
+      h+='<div class="histrow"><div>'+esc(r.text)+'<div class="dim">'+fmtDT(r.createdAt)+"</div></div>"
+        +'<button class="iconbtn" data-action="del-reflection" data-id="'+r.id+'" aria-label="Hapus refleksi '+fmtDT(r.createdAt)+'">🗑</button></div>';
+    });
+    h+="</div>";
+  }
+  h+='<section class="card" style="margin-top:1rem"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Cara menemani bicara (materi Keperawatan)</h3>'
+    +'<ul class="tight small"><li>Duduk sejajar dan beri waktu. Diam yang menemani juga berarti.</li>'
+    +"<li>Dengarkan dulu sebelum menghibur. Hindari kalimat seperti “jangan sedih, pasti sembuh”.</li>"
+    +"<li>Tanyakan terbuka: “Apa yang paling mengganggu pikiran Bapak/Ibu akhir-akhir ini?”</li>"
+    +"<li>Bila pasien bertanya tentang kematian, jawab jujur dan lembut, atau tanyakan apa yang membuatnya bertanya.</li>"
+    +"<li>Hormati ibadah dan ritual yang ia inginkan.</li></ul>"
+    +'<h4 class="serif" style="font-size:1.1rem;margin:1.2rem 0 .4rem">Empat pertanyaan spiritual (FICA)</h4>'
+    +'<ul class="tight small"><li><strong>F — Faith / keyakinan:</strong> Apa keyakinan atau hal yang memberi Bapak/Ibu makna dan kekuatan?</li>'
+    +"<li><strong>I — Importance / peran:</strong> Seberapa penting hal itu dalam masa sakit ini?</li>"
+    +"<li><strong>C — Community / komunitas:</strong> Siapa atau kelompok mana yang menopang Bapak/Ibu?</li>"
+    +"<li><strong>A — Address / tindak lanjut:</strong> Apa yang bisa kami bantu terkait hal ini dalam perawatan?</li></ul>"
+    +'<h4 class="serif" style="font-size:1.1rem;margin:1.2rem 0 .4rem">Meninggalkan kenangan</h4>'
+    +'<ul class="tight small"><li>Kotak kenangan: foto, surat tulisan tangan, benda kesayangan.</li>'
+    +"<li>Rekam suara atau video pesan untuk anak dan cucu.</li>"
+    +"<li>Tulis atau ceritakan riwayat hidup, nasihat, dan resep keluarga.</li>"
+    +"<li>Selesaikan urusan yang tertunda: meminta maaf, memaafkan, berpamitan.</li></ul>"
+    +'<p class="dim small">Kelelahan dan kesedihan juga nyata bagi orang terdekat. Bagi tugas, istirahat, dan bicarakan perasaan dengan orang yang dipercaya atau tim kesehatan.</p></section>';
+  return h+"</section>";
+}
+
+/* ---------- Visit (terkunci PIN Akses Nakes, hasil bisa dilihat & diunduh PDF) ---------- */
+let visitDraft={date:todayKey(),time:"",kind:"Kunjungan rumah",provider:"",location:"",notes:"",followUp:"",td:"",nadi:"",rr:"",suhu:"",spo2:"",bbVisit:"",prep:[]};
+let visitUnlocked=false,pinError="";
+function hashPin(pin){
+  let h1=0xdeadbeef,h2=0x41c6ce57;
+  const str="renaliva-nakes:"+pin;
+  for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);
+    h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0");
+}
+function downloadVisitsPdf(){
+  const lines=["RENALIVA - Pendamping Perawatan Paliatif","Hasil Visit",
+    (db.settings.fullName||db.settings.patientName)?"Pasien: "+(db.settings.fullName||db.settings.patientName):"Pasien: -",
+    ...(db.settings.age!=null&&db.settings.age!==""?["Usia: "+db.settings.age+" tahun"]:[]),
+    ...(db.settings.gender?["Jenis kelamin: "+db.settings.gender]:[]),
+    ...(db.settings.medicalRecordNo?["No. Rekam Medis: "+db.settings.medicalRecordNo]:[]),
+    ...(db.settings.careStatus?["Diagnosis/status perawatan paliatif: "+db.settings.careStatus]:[]),
+    ...(db.settings.diagnosis?["Diagnosa utama: "+db.settings.diagnosis]:[]),
+    ...(db.settings.stage?["Stadium/derajat: "+db.settings.stage]:[]),
+    ...(db.settings.comorbid?["Komorbid: "+db.settings.comorbid]:[]),
+    ...(db.settings.dryWeight?["Berat kering / target BB: "+db.settings.dryWeight]:[]),
+    ...(db.settings.fluidLimit?["Batas cairan harian: "+db.settings.fluidLimit]:[]),
+    "Dicetak: "+new Date().toLocaleString("id-ID"),""];
+  if(!db.visits.length)lines.push("Belum ada hasil visit.");
+  db.visits.forEach(v=>{
+    lines.push(fmtDate(v.date)+(v.time?" pukul "+v.time:"")+" - "+v.kind+" ("+v.status+")");
+    if(v.provider)lines.push("Petugas/nakes: "+v.provider);
+    if(v.location)lines.push("Lokasi: "+v.location);
+    const vit=[["TD",v.td],["Nadi",v.nadi],["RR",v.rr],["Suhu",v.suhu],["SpO2",v.spo2],["BB",v.bbVisit]].filter(x=>String(x[1]||"").trim());
+    if(vit.length)lines.push("Tanda vital: "+vit.map(x=>x[0]+" "+x[1]).join(" - "));
+    if(v.prep&&v.prep.length)lines.push("Persiapan visit: "+v.prep.join(", "));
+    if(v.notes)lines.push("Hasil/catatan: "+v.notes);
+    if(v.followUp)lines.push("Rencana tindak lanjut: "+v.followUp);
+    lines.push("");
+  });
+  lines.push("Dokumen pendampingan ini perlu ditinjau bersama tenaga kesehatan yang merawat.");
+  const wrapped=[];
+  lines.forEach(line=>{
+    let rest=line.replace(/[^\x20-\x7E]/g,"-");
+    if(rest.length<=92){wrapped.push(rest);return}
+    while(rest.length>92){let cut=rest.lastIndexOf(" ",92);if(cut<40)cut=92;
+      wrapped.push(rest.slice(0,cut));rest=rest.slice(cut).trimStart()}
+    if(rest)wrapped.push(rest);
+  });
+  const pages=[];
+  for(let i=0;i<wrapped.length;i+=44)pages.push(wrapped.slice(i,i+44));
+  if(!pages.length)pages.push([]);
+  const escPdf=t=>t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const objects=[],pageIds=pages.map((_,i)=>4+i*2);
+  objects[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objects[2]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pages.length+" >>";
+  objects[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+  pages.forEach((pageLines,i)=>{
+    const contentId=5+i*2;
+    objects[pageIds[i]]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents "+contentId+" 0 R >>";
+    const stream="BT /F1 11 Tf 50 790 Td 15 TL "+pageLines.map(l=>"("+escPdf(l)+") Tj T*").join(" ")+" ET";
+    objects[contentId]="<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream";
+  });
+  let pdf="%PDF-1.4\n";const offsets=[];
+  for(let id=1;id<objects.length;id++){offsets[id]=pdf.length;pdf+=id+" 0 obj\n"+objects[id]+"\nendobj\n"}
+  const xref=pdf.length;
+  pdf+="xref\n0 "+objects.length+"\n0000000000 65535 f \n";
+  for(let id=1;id<objects.length;id++)pdf+=String(offsets[id]).padStart(10,"0")+" 00000 n \n";
+  pdf+="trailer\n<< /Size "+objects.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  const url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
+  const a=document.createElement("a");a.href=url;a.download="renaliva-hasil-visit.pdf";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function visitCard(v){
+  const style=v.status==="selesai"?"background:var(--sage-soft);color:var(--sage)"
+    :v.status==="batal"?"background:var(--coral-soft);color:var(--coral)"
+    :"background:var(--amber-soft);color:var(--amber)";
+  let h='<section class="card"><div style="display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap">'
+    +'<div><h4 class="serif" style="margin:0;font-size:1.25rem">'+esc(v.kind)+"</h4>"
+    +'<p class="dim small" style="margin:.2rem 0 0">'+fmtDate(v.date)+(v.time?" · pukul "+esc(v.time):"")
+    +(v.provider?" · "+esc(v.provider):"")+(v.location?" · "+esc(v.location):"")+"</p></div>"
+    +'<span class="badge" style="'+style+'">'+v.status+"</span></div>";
+  const vit=[["TD",v.td],["Nadi",v.nadi],["RR",v.rr],["Suhu",v.suhu],["SpO2",v.spo2],["BB",v.bbVisit]].filter(x=>String(x[1]||"").trim());
+  if(vit.length)h+='<p class="small" style="margin:.6rem 0 0"><strong>Tanda vital:</strong> '+esc(vit.map(x=>x[0]+" "+x[1]).join(" · "))+"</p>";
+  if(v.prep&&v.prep.length)h+='<p class="small dim" style="margin:.3rem 0 0"><strong>Persiapan:</strong> '+esc(v.prep.join(", "))+"</p>";
+  if(visitUnlocked){
+    h+='<label class="lbl" style="margin-top:1rem" for="visitNotes-'+v.id+'">Hasil / catatan kunjungan</label>'
+      +'<textarea class="input" id="visitNotes-'+v.id+'" rows="2" maxlength="800" placeholder="Hasil visit, perubahan obat, kondisi pasien…">'+esc(v.notes)+"</textarea>"
+      +'<label class="lbl" style="margin-top:1rem" for="visitFollow-'+v.id+'">Rencana tindak lanjut</label>'
+      +'<textarea class="input" id="visitFollow-'+v.id+'" rows="2" maxlength="800" placeholder="Rencana berikutnya untuk pasien/keluarga…">'+esc(v.followUp||"")+"</textarea>"
+      +'<div class="btnrow"><button class="btn ghost" data-action="visit-save" data-id="'+v.id+'">Simpan Perubahan</button>'
+      +(v.status!=="selesai"?'<button class="btn ghost" data-action="visit-status" data-id="'+v.id+'" data-status="selesai">✓ Tandai Selesai</button>':"")
+      +(v.status==="terjadwal"
+        ?'<button class="btn ghost" data-action="visit-status" data-id="'+v.id+'" data-status="batal">Batalkan</button>'
+        :'<button class="btn ghost" data-action="visit-status" data-id="'+v.id+'" data-status="terjadwal">Jadwalkan Lagi</button>')
+      +'<button class="btn ghost" style="color:var(--coral)" data-action="visit-del" data-id="'+v.id+'">🗑 Hapus</button></div>';
+  }else{
+    h+='<div class="small" style="margin-top:.8rem">'
+      +(v.notes?'<p style="margin:.3rem 0"><strong>Hasil/catatan:</strong> '+esc(v.notes)+"</p>"
+        :'<p class="dim" style="margin:.3rem 0">Hasil kunjungan belum dicatat tenaga kesehatan.</p>')
+      +(v.followUp?'<p style="margin:.3rem 0"><strong>Rencana tindak lanjut:</strong> '+esc(v.followUp)+"</p>":"")
+      +"</div>";
+  }
+  return h+"</section>";
+}
+function pageVisit(){
+  const t=todayKey(),hasPin=!!db.settings.nakesPinHash;
+  const sorted=db.visits.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const upcoming=sorted.filter(v=>v.status==="terjadwal"&&v.date>=t);
+  const others=sorted.filter(v=>!(v.status==="terjadwal"&&v.date>=t));
+  const kinds=["Kunjungan rumah","Kontrol Dokter","Cuci Darah / Hemodialisis","Kunjungan Rumah (Home Visit)","Kontrol CAPD","Lab / Ambil Obat","Kontrol ke fasilitas kesehatan","Telekonsultasi","Kunjungan pendamping rohani","Lainnya"];
+  let h=sectionTitle("8 · Visit","Hasil visit bisa dilihat pasien dan keluarga serta diunduh sebagai PDF. Menambah atau mengubah visit hanya bisa dilakukan tenaga kesehatan dengan PIN Akses Nakes.")
+    +'<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
+    +'<div><h3 style="margin:0;font-size:1.25rem">Hasil visit untuk pasien &amp; keluarga</h3>'
+    +'<p class="dim small" style="margin:.3rem 0 0">'+(db.visits.length
+      ?db.visits.length+" visit tercatat. Unduh ringkasannya sebagai PDF untuk disimpan atau dibagikan ke keluarga."
+      :"Belum ada hasil visit yang dicatat tenaga kesehatan.")+"</p></div>"
+    +'<button class="btn" data-action="download-pdf">Unduh PDF Hasil Visit</button></div></section>';
+  h+='<section class="card"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Data dasar pasien</h3>'
+    +'<p class="dim small">Menjadi rujukan saat visit nakes dan dicantumkan otomatis pada laporan PDF.</p>'
+    +biodataSummaryHTML()+"</section>";
+  if(!visitUnlocked){
+    h+='<section class="card"><h3 style="margin:0 0 .4rem;font-size:1.25rem">'
+      +(hasPin?"Form visit terkunci PIN Akses Nakes":"Buat PIN Akses Nakes")+"</h3>"
+      +'<p class="dim small">'+(hasPin
+        ?"Masukkan PIN Akses Nakes (4–8 karakter) untuk membuka form tambah/ubah visit. Pasien dan keluarga tetap bisa melihat hasil visit di bawah tanpa PIN."
+        :"PIN Akses Nakes (4–8 karakter) diisi bersama tenaga kesehatan saat pendaftaran, agar hanya nakes yang bisa mengisi/mengubah visit. Buat PIN-nya di sini bersama nakes pendamping.")+"</p>"
+      +'<div class="grid2"><div class="field"><label class="lbl" for="nakesPin">PIN Akses Nakes</label>'
+      +'<input class="input" id="nakesPin" type="password" autocomplete="off" maxlength="8" placeholder="4–8 karakter"></div>'
+      +(hasPin?"":'<div class="field"><label class="lbl" for="nakesPinConfirm">Ulangi PIN</label>'
+        +'<input class="input" id="nakesPinConfirm" type="password" autocomplete="off" maxlength="8" placeholder="Ulangi PIN yang sama"></div>')
+      +"</div>"
+      +(pinError?'<p class="small" role="alert" style="color:var(--coral);font-weight:700">'+esc(pinError)+"</p>":"")
+      +'<div class="btnrow"><button class="btn" data-action="'+(hasPin?"unlock-visit":"create-pin")+'">'
+      +(hasPin?"Buka Form Visit (Nakes)":"Buat PIN &amp; Buka Form Visit")+"</button></div></section>";
+  }else{
+    h+='<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
+      +'<h3 style="margin:0;font-size:1.25rem">Form visit tenaga kesehatan</h3>'
+      +'<button class="btn ghost" data-action="lock-visit">Kunci Form</button></div>'
+      +'<div class="grid2" style="margin-top:1rem"><div class="field"><label class="lbl" for="vDate">Tanggal</label>'
+      +'<input class="input" type="date" id="vDate" value="'+visitDraft.date+'"></div>'
+      +'<div class="field"><label class="lbl" for="vTime">Jam (opsional)</label>'
+      +'<input class="input" type="time" id="vTime" value="'+esc(visitDraft.time)+'"></div>'
+      +'<div class="field"><label class="lbl" for="vKind">Jenis kunjungan</label><select class="input" id="vKind">'
+      +kinds.map(k=>'<option'+(visitDraft.kind===k?" selected":"")+">"+k+"</option>").join("")+"</select></div>"
+      +'<div class="field"><label class="lbl" for="vProvider">Petugas / tenaga kesehatan</label>'
+      +'<input class="input" id="vProvider" maxlength="160" value="'+esc(visitDraft.provider)+'" placeholder="Mis. Ns. Sari, dr. Budi"></div></div>'
+      +'<div class="field"><label class="lbl" for="vLocation">Lokasi</label>'
+      +'<input class="input" id="vLocation" maxlength="200" value="'+esc(visitDraft.location)+'" placeholder="Mis. di rumah, Puskesmas, via WhatsApp"></div>'
+      +'<p class="small" style="font-weight:700;margin:1rem 0 .4rem">Pemeriksaan tanda vital saat visit (opsional, materi Keperawatan)</p>'
+      +'<div class="grid2"><div class="field"><label class="lbl" for="vTd">TD (mmHg)</label><input class="input" id="vTd" maxlength="30" value="'+esc(visitDraft.td||"")+'" placeholder="Mis. 120/80"></div>'
+      +'<div class="field"><label class="lbl" for="vNadi">Nadi (x/mnt)</label><input class="input" id="vNadi" maxlength="30" value="'+esc(visitDraft.nadi||"")+'"></div>'
+      +'<div class="field"><label class="lbl" for="vRr">RR (x/mnt)</label><input class="input" id="vRr" maxlength="30" value="'+esc(visitDraft.rr||"")+'"></div>'
+      +'<div class="field"><label class="lbl" for="vSuhu">Suhu (°C)</label><input class="input" id="vSuhu" maxlength="30" value="'+esc(visitDraft.suhu||"")+'"></div>'
+      +'<div class="field"><label class="lbl" for="vSpo2">SpO₂ (%)</label><input class="input" id="vSpo2" maxlength="30" value="'+esc(visitDraft.spo2||"")+'"></div>'
+      +'<div class="field"><label class="lbl" for="vBbVisit">BB Visit (kg)</label><input class="input" id="vBbVisit" maxlength="30" value="'+esc(visitDraft.bbVisit||"")+'"></div></div>'
+      +'<p class="small" style="font-weight:700;margin:1rem 0 .4rem">Checklist persiapan visit</p>'
+      +[["vp-kartu","Kartu berobat / BPJS / KTP"],["vp-ringkas","Ringkasan catatan harian gejala"],["vp-obat","Daftar obat yang sedang diminum"],["vp-lab","Hasil lab / rujukan terbaru"]].map(x=>'<label class="dangeritem"><input type="checkbox" id="'+x[0]+'" aria-label="Persiapan visit: '+x[1]+'">'+x[1]+"</label>").join("")
+      +'<div class="field"><label class="lbl" for="vNotes">Hasil / catatan kunjungan</label>'
+      +'<textarea class="input" id="vNotes" rows="3" maxlength="800" placeholder="Hasil pemeriksaan, perubahan obat, kondisi pasien saat visit…">'+esc(visitDraft.notes)+"</textarea></div>"
+      +'<div class="field"><label class="lbl" for="vFollowUp">Rencana tindak lanjut</label>'
+      +'<textarea class="input" id="vFollowUp" rows="3" maxlength="800" placeholder="Mis. kontrol ulang 1 minggu, lanjutkan obat, hubungi nakes bila nyeri memberat…">'+esc(visitDraft.followUp)+"</textarea></div>"
+      +'<p id="visitError" class="small" style="color:var(--coral);font-weight:700"></p>'
+      +'<div class="btnrow"><button class="btn" data-action="add-visit">Simpan Visit</button></div></section>';
+  }
+  h+='<h3 class="serif" style="font-size:1.5rem">Visit mendatang</h3>'
+    +(upcoming.length?upcoming.map(visitCard).join("")
+      :'<section class="card"><p class="dim small" style="margin:0">Belum ada visit mendatang yang dicatat tenaga kesehatan.</p></section>')
+    +(others.length?'<h3 class="serif" style="font-size:1.5rem">Riwayat hasil visit</h3>'+others.map(visitCard).join(""):"");
+  return h;
+}
+
+/* ---------- Bantuan ---------- */
+function waLink(phone){
+  const digits=String(phone).replace(/[^\d]/g,"");
+  return "https://wa.me/"+(digits.startsWith("0")?"62"+digits.slice(1):digits);
+}
+function contactButtons(name,phone){
+  if(!String(phone||"").trim())return "";
+  return '<div class="btnrow"><a class="btn" href="tel:'+esc(String(phone).replace(/[^\d+]/g,""))+'" aria-label="Telepon '+esc(name||"kontak")+'">📞 Telepon</a>'
+    +'<a class="btn ghost" href="'+waLink(phone)+'" target="_blank" rel="noreferrer" aria-label="WhatsApp '+esc(name||"kontak")+'">💬 WhatsApp</a></div>';
+}
+function pageBantuan(){
+  const s=db.settings;
+  return sectionTitle("9 · Bantuan","Kontak tenaga kesehatan dan keluarga yang bisa dihubungi cepat saat dibutuhkan.")
+    +'<section class="card" style="border-color:var(--coral);background:var(--coral-soft)">'
+    +'<h3 style="margin:0 0 .4rem;font-size:1.25rem">⚠ Keadaan darurat</h3>'
+    +'<p class="small" style="margin:0">Bila ada tanda bahaya — sesak berat, penurunan kesadaran, perdarahan, nyeri hebat tak terkendali — segera hubungi tenaga kesehatan atau layanan darurat <strong>112</strong> / ambulans <strong>119</strong>, atau bawa ke IGD terdekat.</p>'
+    +'<p class="small" style="font-weight:700;margin:.8rem 0 .3rem">Segera hubungi layanan gawat darurat bila (materi Keperawatan):</p>'
+    +'<ul class="tight small"><li>Sesak napas berat mendadak, nyeri dada, atau bibir kebiruan</li>'
+    +"<li>Lemas mendadak berat dengan jantung berdebar tidak teratur atau nadi sangat lambat</li>"
+    +"<li>Kejang, tidak sadar, atau bingung berat yang baru muncul</li>"
+    +"<li>Nyeri hebat yang tidak reda dengan obat</li>"
+    +"<li>Perdarahan banyak, termasuk dari akses cuci darah, atau muntah darah</li>"
+    +"<li>Muntah terus-menerus sehingga tidak bisa minum atau minum obat</li>"
+    +"<li>Terlewat jadwal cuci darah disertai sesak atau bengkak bertambah</li></ul>"
+    +'<p class="dim small">Bila pasien memilih tanpa cuci darah atau sudah punya rencana perawatan akhir hayat yang disepakati, hubungi tim paliatif atau unit dialisis lebih dulu dan ikuti rencana tersebut.</p></section>'
+    +'<div class="grid2"><section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Tenaga kesehatan</h3>'
+    +'<p class="dim small">'+esc(s.nurseName||"Nama belum diisi")+(s.facility?" · "+esc(s.facility):"")+(s.nursePhone?" · "+esc(s.nursePhone):"")+"</p>"
+    +contactButtons(s.nurseName,s.nursePhone)+"</section>"
+    +'<section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Kontak darurat keluarga</h3>'
+    +'<p class="dim small">'+esc(s.emergencyName||"Nama belum diisi")+(s.emergencyPhone?" · "+esc(s.emergencyPhone):"")+"</p>"
+    +contactButtons(s.emergencyName,s.emergencyPhone)+"</section></div>"
+    +'<div class="grid2" style="margin-top:1rem"><section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Unit hemodialisis / CAPD</h3>'
+    +'<p class="dim small">'+esc(s.dialysisUnit||"Belum diisi")+(s.dialysisPhone?" · "+esc(s.dialysisPhone):"")+"</p>"+contactButtons(s.dialysisUnit,s.dialysisPhone)+"</section>"
+    +'<section class="card" style="margin:0"><h3 style="margin:0 0 .4rem;font-size:1.25rem">IGD / rumah sakit terdekat</h3>'
+    +'<p class="dim small">'+esc(s.hospitalName||"Belum diisi")+(s.hospitalPhone?" · "+esc(s.hospitalPhone):"")+"</p>"+contactButtons(s.hospitalName,s.hospitalPhone)+"</section></div>"
+    +'<section class="card" style="margin-top:1rem"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Pemuka agama / pendamping rohani</h3>'
+    +'<p class="dim small">'+esc(s.spiritualName||"Belum diisi")+(s.spiritualPhone?" · "+esc(s.spiritualPhone):"")+"</p>"+contactButtons(s.spiritualName,s.spiritualPhone)+"</section>"
+    +'<section class="card" style="margin-top:1rem"><h3 style="margin:0 0 1rem;font-size:1.25rem">Atur kontak bantuan</h3>'
+    +'<div class="grid2"><div class="field"><label class="lbl" for="nurseName">Nama tenaga kesehatan</label>'
+    +'<input class="input" id="nurseName" maxlength="120" value="'+esc(s.nurseName)+'" placeholder="Mis. Ns. Sari / dr. Budi"></div>'
+    +'<div class="field"><label class="lbl" for="nursePhone">No. HP / WhatsApp nakes</label>'
+    +'<input class="input" id="nursePhone" type="tel" maxlength="30" value="'+esc(s.nursePhone)+'" placeholder="08xxxxxxxxxx"></div></div>'
+    +'<div class="field"><label class="lbl" for="facility">Fasilitas kesehatan</label>'
+    +'<input class="input" id="facility" maxlength="200" value="'+esc(s.facility)+'" placeholder="Mis. Puskesmas / RS / layanan paliatif"></div>'
+    +'<div class="grid2"><div class="field"><label class="lbl" for="emergencyName">Nama kontak darurat</label>'
+    +'<input class="input" id="emergencyName" maxlength="120" value="'+esc(s.emergencyName)+'" placeholder="Mis. anak / saudara terdekat"></div>'
+    +'<div class="field"><label class="lbl" for="emergencyPhone">No. HP kontak darurat</label>'
+    +'<input class="input" id="emergencyPhone" type="tel" maxlength="30" value="'+esc(s.emergencyPhone)+'" placeholder="08xxxxxxxxxx"></div></div>'
+    +'<div class="grid2"><div class="field"><label class="lbl" for="dialysisUnit">Unit hemodialisis / CAPD</label>'
+    +'<input class="input" id="dialysisUnit" maxlength="160" value="'+esc(s.dialysisUnit)+'" placeholder="Nama unit"></div>'
+    +'<div class="field"><label class="lbl" for="dialysisPhone">No. HP unit dialisis</label>'
+    +'<input class="input" id="dialysisPhone" type="tel" maxlength="30" value="'+esc(s.dialysisPhone)+'" placeholder="08xxxxxxxxxx"></div>'
+    +'<div class="field"><label class="lbl" for="hospitalName">IGD / rumah sakit terdekat</label>'
+    +'<input class="input" id="hospitalName" maxlength="160" value="'+esc(s.hospitalName)+'" placeholder="Nama RS"></div>'
+    +'<div class="field"><label class="lbl" for="hospitalPhone">No. HP IGD / RS</label>'
+    +'<input class="input" id="hospitalPhone" type="tel" maxlength="30" value="'+esc(s.hospitalPhone)+'" placeholder="08xxxxxxxxxx"></div>'
+    +'<div class="field"><label class="lbl" for="spiritualName">Pemuka agama / pendamping rohani</label>'
+    +'<input class="input" id="spiritualName" maxlength="120" value="'+esc(s.spiritualName)+'" placeholder="Nama pendamping rohani"></div>'
+    +'<div class="field"><label class="lbl" for="spiritualPhone">No. HP pendamping rohani</label>'
+    +'<input class="input" id="spiritualPhone" type="tel" maxlength="30" value="'+esc(s.spiritualPhone)+'" placeholder="08xxxxxxxxxx"></div></div>'
+    +'<div class="btnrow"><button class="btn" data-action="save-contacts">Simpan Kontak Bantuan</button></div></section>'
+    +'<details class="acc"><summary>Kapan harus menghubungi tenaga kesehatan?</summary><div class="body"><p style="margin:0">Bila muncul tanda bahaya, gejala memburuk cepat, obat tidak lagi membantu, atau keluarga merasa tidak mampu mendampingi dengan aman. Lebih baik bertanya lebih awal daripada menunggu.</p></div></details>'
+    +'<details class="acc"><summary>Apa yang perlu disiapkan sebelum menelepon?</summary><div class="body"><p style="margin:0">Siapkan ringkasan BPSS dan skor ESAS terakhir, daftar obat yang sedang diminum, serta perubahan yang terjadi dan sejak kapan. Informasi ini membantu tenaga kesehatan memberi arahan yang tepat.</p></div></details>';
+}
+
+/* ---------- Preferensi Perawatan ---------- */
+function pagePreferensi(){
+  const s=db.settings;
+  const field=(id,label,val,ph,rows)=>'<div class="field"><label class="lbl" for="'+id+'">'+label+"</label>"
+    +(rows?'<textarea class="input" id="'+id+'" rows="'+rows+'" maxlength="800" placeholder="'+ph+'">'+esc(val)+"</textarea>"
+      :'<input class="input" id="'+id+'" maxlength="300" value="'+esc(val)+'" placeholder="'+ph+'">')+"</div>";
+  return sectionTitle("Preferensi Perawatan","Keinginan dan nilai yang penting bagi pasien, agar perawatan tetap sesuai harapan pasien dan keluarga. Diskusikan bersama tenaga kesehatan.")
+    +'<section class="card"><div class="grid2">'
+    +field("patientName","Nama pasien",s.patientName,"Nama panggilan pasien")
+    +field("caregiverName","Nama pendamping utama",s.caregiverName,"Nama caregiver utama")
+    +"</div>"
+    +field("important","Hal yang paling penting bagi pasien",s.important,"Mis. tetap dekat keluarga, tidak nyeri, bisa beribadah dengan tenang…",3)
+    +'<div class="grid2">'
+    +field("place","Tempat perawatan yang diinginkan",s.place,"Mis. di rumah bersama keluarga")
+    +field("decisionMaker","Pengambil keputusan bila pasien tidak mampu",s.decisionMaker,"Nama dan hubungan keluarga")
+    +"</div>"
+    +field("wishes","Keinginan bila kondisi memburuk",s.wishes,"Mis. fokus kenyamanan, didampingi keluarga dan pendamping rohani…",3)
+    +field("avoid","Hal yang ingin dihindari",s.avoid,"Mis. tindakan yang menambah penderitaan tanpa manfaat kenyamanan…",3)
+    +'<div class="btnrow"><button class="btn" data-action="save-preferences">Simpan Preferensi</button></div></section>'
+    +'<p class="dim small">Catatan ini membantu percakapan dengan tim perawatan. Keputusan medis tetap dibahas bersama dokter yang merawat dan keluarga.</p>'
+    +'<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Keputusan tentang cuci darah (materi Keperawatan, bila relevan)</h3>'
+    +'<p class="dim small">Pada gagal ginjal stadium lanjut, pasien dan keluarga perlu memilih bersama tim medis. Tidak ada pilihan yang benar untuk semua orang. Yang penting pilihan itu sesuai tujuan dan nilai pasien.</p>'
+    +'<ul class="tight small"><li><strong>Hemodialisis:</strong> cuci darah dengan mesin, biasanya di unit dialisis beberapa kali seminggu.</li>'
+    +"<li><strong>CAPD:</strong> cuci darah lewat perut, dilakukan sendiri di rumah dengan kateter.</li>"
+    +"<li><strong>Perawatan konservatif tanpa cuci darah:</strong> fokus mengendalikan gejala dan menjaga kualitas hidup, dengan obat, diet, dan pendampingan.</li>"
+    +"<li>Cuci darah dapat dicoba untuk jangka waktu tertentu, lalu dievaluasi bersama.</li></ul>"
+    +'<h4 class="serif" style="font-size:1.1rem;margin:1.2rem 0 .4rem">Pertanyaan untuk dokter</h4>'
+    +'<ul class="tight small"><li>Apa yang bisa diharapkan dari cuci darah pada kondisi saya?</li>'
+    +"<li>Seperti apa hari-hari saya dengan dan tanpa cuci darah?</li>"
+    +"<li>Bisakah dicoba dulu untuk beberapa waktu, lalu dinilai ulang?</li>"
+    +"<li>Apa yang terjadi bila cuci darah dihentikan, dan bagaimana gejalanya dikendalikan?</li>"
+    +"<li>Siapa yang bicara untuk saya bila saya tidak bisa memutuskan?</li></ul>"
+    +'<h4 class="serif" style="font-size:1.1rem;margin:1.2rem 0 .4rem">Merencanakan lebih awal</h4>'
+    +'<ul class="tight small"><li>Tanyakan apa yang paling penting bagi pasien: bekerja, berkumpul, di rumah, ibadah.</li>'
+    +"<li>Tunjuk satu orang yang dipercaya untuk menyuarakan keinginan pasien.</li>"
+    +"<li>Kumpulkan seluruh keluarga agar semua mendengar keinginan yang sama.</li>"
+    +"<li>Tuliskan, dan tinjau ulang setiap kondisi pasien berubah.</li></ul></section>";
+}
+
+/* ---------- Akun & Biodata (lokal, belum Firebase) ---------- */
+const CARE_STATUS=["","Perawatan paliatif umum","Perawatan konservatif","Hemodialisis","CAPD","Tanpa cuci darah","Belum ditentukan"];
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+let accountTab=db.settings.email?"masuk":"daftar";
+let accountError="",forgot=false;
+let biodataDraft=null;
+function getBiodataDraft(){
+  if(!biodataDraft){const s=db.settings;
+    biodataDraft={fullName:s.fullName||"",age:s.age==null?"":String(s.age),gender:s.gender||"",
+      birthDate:s.birthDate||"",address:s.address||"",phone:s.phone||"",
+      medicalRecordNo:s.medicalRecordNo||"",careStatus:s.careStatus||"",
+      diagnosis:s.diagnosis||"",stage:s.stage||"",comorbid:s.comorbid||"",dryWeight:s.dryWeight||"",fluidLimit:s.fluidLimit||""}}
+  return biodataDraft;
+}
+function biodataFieldsHTML(prefix){
+  const d=getBiodataDraft();
+  const f=(id,label,inner,full)=>'<div class="field"'+(full?' style="grid-column:1/-1"':"")
+    +'><label class="lbl" for="'+prefix+"-"+id+'">'+label+"</label>"+inner+"</div>";
+  const inp=(id,val,ph,type)=>'<input class="input" id="'+prefix+"-"+id+'" data-biodata="'+id+'"'
+    +(type?' type="'+type+'"':"")+' value="'+esc(val)+'" placeholder="'+ph+'">';
+  const area=(id,val,ph)=>'<textarea class="input" id="'+prefix+"-"+id+'" data-biodata="'+id
+    +'" rows="2" placeholder="'+ph+'">'+esc(val)+"</textarea>";
+  return '<div class="grid2">'
+    +f("fullName","Nama lengkap pasien *",inp("fullName",d.fullName,"Nama lengkap pasien"),true)
+    +f("age","Usia (tahun)",'<input class="input" id="'+prefix+'-age" data-biodata="age" type="number" min="0" max="130" value="'+esc(d.age)+'" placeholder="Mis. 58">')
+    +f("gender","Jenis kelamin",'<select class="input" id="'+prefix+'-gender" data-biodata="gender">'
+      +'<option value=""'+(d.gender===""?" selected":"")+">Pilih jenis kelamin</option>"
+      +["Laki-laki","Perempuan"].map(g=>'<option'+(d.gender===g?" selected":"")+">"+g+"</option>").join("")+"</select>")
+    +f("birthDate","Tanggal lahir",'<input class="input" id="'+prefix+'-birthDate" data-biodata="birthDate" type="date" value="'+esc(d.birthDate)+'">')
+    +f("phone","Nomor HP/WhatsApp",inp("phone",d.phone,"08xxxxxxxxxx","tel"))
+    +f("address","Alamat",area("address",d.address,"Alamat tempat tinggal pasien"),true)
+    +f("medicalRecordNo","No. Rekam Medis (opsional)",inp("medicalRecordNo",d.medicalRecordNo,"No. RM bila ada"))
+    +f("careStatus","Diagnosis/status perawatan paliatif",'<select class="input" id="'+prefix+'-careStatus" data-biodata="careStatus">'
+      +CARE_STATUS.map(o=>'<option value="'+esc(o)+'"'+(d.careStatus===o?" selected":"")+">"
+        +(o||"Pilih status perawatan")+"</option>").join("")+"</select>")
+    +f("diagnosis","Diagnosa utama",inp("diagnosis",d.diagnosis,"Diagnosa utama pasien"))
+    +f("stage","Stadium/derajat",inp("stage",d.stage,"Mis. stadium lanjut"))
+    +f("comorbid","Komorbid/penyakit penyerta",area("comorbid",d.comorbid,"Mis. hipertensi, diabetes…"),true)
+    +f("dryWeight","Berat kering / target BB (bila relevan)",inp("dryWeight",d.dryWeight,"Mis. 55 kg"))
+    +f("fluidLimit","Batas cairan harian (bila relevan)",inp("fluidLimit",d.fluidLimit,"Mis. 1000 ml/hari"))
+    +"</div>";
+}
+function biodataSummaryHTML(){
+  const s=db.settings;
+  const rows=[["Nama lengkap pasien",s.fullName],
+    ["Usia",s.age==null||s.age===""?"":s.age+" tahun"],
+    ["Jenis kelamin",s.gender],
+    ["Tanggal lahir",s.birthDate?fmtDate(s.birthDate):""],
+    ["Alamat",s.address],["Nomor HP/WhatsApp",s.phone],
+    ["No. Rekam Medis",s.medicalRecordNo],
+    ["Diagnosis/status perawatan paliatif",s.careStatus],
+    ["Diagnosa utama",s.diagnosis],["Stadium/derajat",s.stage],
+    ["Komorbid/penyakit penyerta",s.comorbid],["Berat kering / target BB",s.dryWeight],["Batas cairan harian",s.fluidLimit],["Email pasien",s.email]
+  ].filter(r=>String(r[1]||"").trim());
+  if(!rows.length)return '<p class="dim small">Biodata belum diisi. Lengkapi di menu Akun &amp; Biodata.</p>';
+  return '<div class="grid2">'+rows.map(r=>'<div><div class="dim small" style="font-weight:700">'
+    +esc(r[0])+'</div><div>'+esc(r[1])+"</div></div>").join("")+"</div>";
+}
+function pwField(id,label,ph){
+  return '<div class="field"><label class="lbl" for="'+id+'">'+label+"</label>"
+    +'<div style="position:relative"><input class="input" id="'+id+'" type="password" autocomplete="off" placeholder="'+ph+'" style="padding-right:3rem">'
+    +'<button type="button" data-action="toggle-pw" data-target="'+id+'" aria-label="Tampilkan '+label
+    +'" style="position:absolute;right:.25rem;top:50%;transform:translateY(-50%);background:none;border:0;min-width:2.5rem;min-height:2.5rem;font-size:1.1rem">👁</button></div></div>';
+}
+function errorBox(){
+  return accountError?'<p role="alert" style="background:var(--coral-soft);color:var(--coral);border-radius:.75rem;padding:.8rem 1rem;font-weight:700" class="small">'
+    +esc(accountError)+"</p>":"";
+}
+function pageAkun(){
+  const s=db.settings;
+  const session=localStorage.getItem("renaliva-session")||"";
+  if(session&&s.email&&s.passwordHash){
+    return sectionTitle("Akun & Biodata","Biodata pasien tersimpan di akun lokal prototipe ini (belum terhubung Firebase) dan menjadi rujukan saat visit serta dicantumkan pada laporan PDF.")
+      +'<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.8rem;align-items:center">'
+      +'<div><h3 style="margin:0;font-size:1.5rem">'+esc(s.fullName||"Pasien Renaliva")+"</h3>"
+      +'<p class="dim small" style="margin:.2rem 0 0">Masuk sebagai '+esc(session)+" · Khusus akun pasien</p></div>"
+      +'<button class="btn ghost" data-action="logout">Keluar</button></div>'
+      +'<div style="margin-top:1rem">'+biodataSummaryHTML()+"</div></section>"
+      +'<section class="card"><h3 style="margin:0 0 1rem;font-size:1.25rem">Ubah biodata</h3>'
+      +errorBox()+biodataFieldsHTML("profil")
+      +'<div class="btnrow"><button class="btn" data-action="save-biodata">Simpan Biodata</button>'
+      +'<button class="btn ghost" data-action="go" data-page="ringkasan">Lihat Ringkasan BPSS</button></div></section>';
+  }
+  let h=sectionTitle("Akun & Biodata","Masuk atau daftar sebagai pasien. Akun prototipe ini tersimpan lokal dan belum terhubung Firebase.")
+    +'<section class="card" style="max-width:44rem;margin:0 auto">'
+    +'<div role="tablist" aria-label="Masuk atau daftar" style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem;background:var(--surface2);border-radius:999px;padding:.25rem">'
+    +[["masuk","Masuk"],["daftar","Daftar"]].map(t=>
+      '<button type="button" role="tab" aria-selected="'+(accountTab===t[0])+'" data-action="account-tab" data-tab="'+t[0]
+      +'" style="min-height:2.75rem;border:0;border-radius:999px;font-weight:800;'
+      +(accountTab===t[0]?"background:var(--accent);color:var(--on-accent)":"background:none;color:var(--dim)")
+      +'">'+t[1]+"</button>").join("")
+    +"</div>"+errorBox();
+  if(accountTab==="masuk"){
+    h+='<div style="margin-top:1.25rem"><div class="field"><label class="lbl" for="loginEmail">Email pasien</label>'
+      +'<input class="input" id="loginEmail" type="email" autocomplete="email" value="'+esc(s.email||"")+'" placeholder="email@contoh.id">'
+      +'<p class="dim" style="font-size:.75rem;margin:.3rem 0 0">Khusus akun pasien</p></div>'
+      +pwField("loginPassword","Kata sandi","Kata sandi akun pasien")
+      +'<div style="text-align:right"><button type="button" data-action="forgot" style="background:none;border:0;color:var(--accent);font-weight:800;min-height:2.75rem">Lupa kata sandi?</button></div>';
+    if(forgot){
+      h+='<div style="border:1px solid var(--border);border-radius:1rem;padding:1rem;margin-bottom:1rem">'
+        +'<p class="dim small">Atur ulang kata sandi dengan PIN Nakes yang dibuat saat pendaftaran, bersama tenaga kesehatan pendamping.</p>'
+        +'<div class="field"><label class="lbl" for="resetPin">PIN Nakes</label>'
+        +'<input class="input" id="resetPin" type="password" autocomplete="off" maxlength="8" placeholder="4–8 karakter"></div>'
+        +pwField("resetPassword","Kata sandi baru","Minimal 6 karakter")
+        +'<button class="btn" data-action="reset-password">Ganti Kata Sandi</button></div>';
+    }
+    h+='<div class="btnrow"><button class="btn" data-action="login">Masuk ke Renaliva</button></div>'
+      +'<div style="display:flex;align-items:center;gap:.8rem;color:var(--dim);margin:1rem 0"><span style="flex:1;height:1px;background:var(--border)"></span>atau<span style="flex:1;height:1px;background:var(--border)"></span></div>'
+      +'<button class="btn ghost" data-action="google">Masuk dengan Google</button></div>';
+  }else{
+    h+='<div style="margin-top:1.25rem">'+biodataFieldsHTML("daftar")
+      +'<div class="field"><label class="lbl" for="regEmail">Email pasien *</label>'
+      +'<input class="input" id="regEmail" type="email" autocomplete="email" placeholder="email@contoh.id"></div>'
+      +'<div class="grid2">'+pwField("regPassword","Kata sandi *","Minimal 6 karakter")
+      +pwField("regPassword2","Ulangi kata sandi *","Ulangi kata sandi")+"</div>"
+      +'<div class="field"><label class="lbl" for="regPin">PIN Nakes *</label>'
+      +'<input class="input" id="regPin" type="password" autocomplete="off" placeholder="4–8 karakter">'
+      +'<p class="dim" style="font-size:.75rem;line-height:1.6;margin:.3rem 0 0">PIN Nakes 4–8 karakter, diisi bersama tenaga kesehatan saat pendaftaran. PIN ini dipakai nakes untuk mengisi/mengubah jadwal, tanda vital, dan hasil Visit; pasien dan keluarga tetap bisa melihat hasil visit dan mengunduh PDF tanpa PIN.</p></div>'
+      +'<div class="btnrow"><button class="btn" data-action="register">Daftar &amp; Masuk</button></div>'
+      +'<div style="display:flex;align-items:center;gap:.8rem;color:var(--dim);margin:1rem 0"><span style="flex:1;height:1px;background:var(--border)"></span>atau<span style="flex:1;height:1px;background:var(--border)"></span></div>'
+      +'<button class="btn ghost" data-action="google">Masuk dengan Google</button></div>';
+  }
+  return h+"</section>";
+}
+function hashPassword(pw){return hashPin("akun:"+pw)}
+
+/* ---------- Edukasi & Referensi ---------- */
+function pageEdukasi(){
+  const items=[
+    ["Apa itu perawatan paliatif?","Perawatan paliatif adalah pendekatan untuk meningkatkan kualitas hidup pasien dan keluarga yang menghadapi penyakit serius, melalui pencegahan dan pengurangan penderitaan: nyeri dan gejala fisik, serta masalah psikologis, sosial, dan spiritual. Perawatan ini bisa berjalan bersama pengobatan penyakitnya, sejak awal diagnosis — bukan hanya di akhir hayat.",true],
+    ["Mengapa pengkajian BPSS penting?","Kebutuhan pasien tidak hanya fisik. Ranah Biologis (gejala), Psikologis (emosi), Sosial (keluarga dan lingkungan), dan Spiritual (makna dan keyakinan) saling memengaruhi. Mengkaji keempatnya membantu tim perawatan menentukan dukungan yang paling dibutuhkan."],
+    ["Apa itu ESAS-r?","Edmonton Symptom Assessment System (ESAS-r) adalah skala 0–10 untuk sembilan gejala: Nyeri (rasa sakit atau tidak nyaman secara fisik), Kelelahan (kekurangan energi fisik/lemas), Kantuk (perasaan mengantuk atau sulit terjaga), Mual (sensasi tidak nyaman di perut), Kurang Nafsu Makan (penurunan keinginan makan/minum), Sesak Napas (kesulitan bernapas/engap), Depresi (perasaan sedih atau kehilangan harapan), Kecemasan (perasaan gugup, khawatir, atau tegang), dan Kesejahteraan (perasaan tidak nyaman secara keseluruhan). Skor yang dicatat berkala membantu melihat perubahan kondisi dan menilai apakah penanganan gejala sudah membantu. Skor 7–10 umumnya perlu perhatian segera."],
+    ["Peran keluarga dalam pendampingan","Keluarga membantu obat dan kenyamanan harian, memantau perubahan, memberi dukungan emosional dan spiritual, serta menyampaikan keinginan pasien ke tim perawatan. Pendamping juga berhak beristirahat dan meminta bantuan — merawat pendamping sama pentingnya."],
+    ["Berbicara tentang keinginan perawatan","Membicarakan preferensi perawatan sejak dini — tempat perawatan, hal yang penting, pengambil keputusan — membantu keluarga tidak bingung saat kondisi berubah. Gunakan menu Preferensi Perawatan sebagai bahan diskusi dengan tenaga kesehatan."],
+    ["Catatan untuk tenaga kesehatan","Prototipe ini adalah alat bantu pencatatan pendampingan. Instrumen pengkajian (termasuk ESAS dan pertanyaan BPSS) perlu ditinjau dan divalidasi oleh tenaga kesehatan sebelum digunakan dalam layanan klinis, dan tidak menghasilkan diagnosis atau rekomendasi terapi otomatis."]
+  ];
+  return sectionTitle("Edukasi & Referensi","Pemahaman dasar perawatan paliatif untuk pasien dan keluarga.")
+    +items.map(it=>'<details class="acc"'+(it[2]?" open":"")+'><summary>'+esc(it[0])+'</summary><div class="body"><p style="margin:0">'+esc(it[1])+"</p></div></details>").join("")
+    +'<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Referensi (materi Keperawatan)</h3>'
+    +'<p class="dim small">Rujukan konsep dalam prototipe ini. Periksa kembali detail sitasi sebelum dipakai dalam makalah.</p>'
+    +'<ol class="tight small">'
+    +"<li>Bruera E, Kuehn N, Miller MJ, Selmser P, Macmillan K. The Edmonton Symptom Assessment System (ESAS): a simple method for the assessment of palliative care patients. J Palliat Care. 1991;7(2):6-9.</li>"
+    +"<li>Hui D, Bruera E. The Edmonton Symptom Assessment System 25 years later: past, present, and future developments. J Pain Symptom Manage. 2017;53(3):630-643.</li>"
+    +"<li>Davison SN, Jhangri GS, Johnson JA. Cross-sectional validity of a modified Edmonton symptom assessment system in dialysis patients. Kidney Int. 2006;69(9):1621-1625.</li>"
+    +"<li>Murtagh FEM, Addington-Hall J, Higginson IJ. The prevalence of symptoms in end-stage renal disease: a systematic review. Adv Chronic Kidney Dis. 2007;14(1):82-99.</li>"
+    +"<li>Davison SN, et al. Executive summary of the KDIGO Controversies Conference on Supportive Care in Chronic Kidney Disease. Kidney Int. 2015;88(3):447-459.</li>"
+    +"<li>Renal Physicians Association. Shared decision-making in the appropriate initiation of and withdrawal from dialysis: clinical practice guideline. 2nd ed. Rockville, MD: RPA; 2010.</li>"
+    +"<li>Puchalski C, Romer AL. Taking a spiritual history allows clinicians to understand patients more fully. J Palliat Med. 2000;3(1):129-137.</li>"
+    +"<li>Galbraith S, et al. Does the use of a handheld fan improve chronic dyspnea? J Pain Symptom Manage. 2010;39(5):831-838.</li>"
+    +"<li>World Health Organization. Palliative care (fact sheet). Geneva: WHO.</li>"
+    +"<li>Menteri Kesehatan Republik Indonesia. Keputusan Menteri Kesehatan Nomor 812/Menkes/SK/VII/2007 tentang Kebijakan Perawatan Paliatif.</li></ol>"
+    +'<p class="dim small">Renaliva adalah prototipe edukasi pendampingan paliatif dengan akun tunggal khusus pasien. Bukan alat diagnosis. Batas cairan, diet, dan obat selalu mengikuti instruksi dokter dan tim yang merawat.</p></section>';
+}
+
+/* ---------- Privasi & Persetujuan ---------- */
+let confirmClear=false;
+function pagePrivasi(){
+  const s=db.settings;
+  return sectionTitle("Privasi & Persetujuan","Penjelasan data yang disimpan aplikasi ini dan persetujuan Anda.")
+    +'<section class="card"><h3 style="margin:0 0 .5rem;font-size:1.25rem">Data yang disimpan</h3>'
+    +'<ul class="tight small"><li>Hasil pengkajian BPSS dan ESAS, tanda bahaya, durasi/pola keluhan, dan catatan keluhan.</li>'
+    +"<li>Checklist harian, refleksi, jadwal dan hasil visit termasuk tanda vital dan persiapan visit.</li>"
+    +"<li>Preferensi perawatan serta kontak bantuan yang Anda isi sendiri.</li></ul>"
+    +'<p class="dim small">Data tersimpan hanya di peramban perangkat ini (localStorage) dan tidak dikirim ke server mana pun oleh halaman ini. Anda bisa mencabut persetujuan dan menghapus seluruh data kapan saja di halaman ini. Prototipe ini belum terhubung ke rekam medis fasilitas kesehatan.</p></section>'
+    +'<section class="card"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Persetujuan penyimpanan data</h3>'
+    +'<p class="dim small">'+(s.consent
+      ?"Persetujuan diberikan"+(s.consentAt?" pada "+fmtDT(s.consentAt):"")+"."
+      :"Persetujuan belum diberikan. Berikan persetujuan agar pencatatan pendampingan berjalan dengan izin yang jelas.")+"</p>"
+    +'<div class="btnrow">'+(s.consent
+      ?'<button class="btn ghost" data-action="consent" data-value="0">Cabut Persetujuan</button>'
+      :'<button class="btn" data-action="consent" data-value="1">🛡 Saya Setuju Data Disimpan</button>')+"</div></section>"
+    +'<section class="card" style="border-color:var(--coral)"><h3 style="margin:0 0 .4rem;font-size:1.25rem">Hapus semua data</h3>'
+    +'<p class="dim small">Menghapus seluruh pengkajian, checklist, refleksi, visit, preferensi, dan kontak dari peramban ini. Tindakan ini tidak bisa dibatalkan.'
+    +(s.nakesPinHash?" Karena PIN Akses Nakes sudah dibuat, penghapusan wajib memakai PIN itu agar catatan visit tidak bisa dihapus/direset tanpa tenaga kesehatan.":"")+"</p>"
+    +(s.nakesPinHash?'<div class="field" style="max-width:20rem"><label class="lbl" for="clearPin">PIN Akses Nakes untuk menghapus data</label>'
+      +'<input class="input" id="clearPin" type="password" autocomplete="off" maxlength="8" placeholder="4–8 karakter"></div>':"")
+    +'<div class="btnrow">'+(confirmClear
+      ?'<button class="btn danger" data-action="clear-all">🗑 Ya, Hapus Semua Data</button><button class="btn ghost" data-action="clear-cancel">Batal</button>'
+      :'<button class="btn ghost" data-action="clear-ask">🗑 Hapus Semua Data</button>')+"</div></section>";
+}
+/* ---------- Render & interaksi ---------- */
+function render(){
+  renderNav();
+  const app=document.getElementById("app");
+  if(page==="beranda")app.innerHTML=pageBeranda();
+  else if(page==="biologis")app.innerHTML=pageBiologis();
+  else if(page==="psikologis"||page==="sosial"||page==="spiritual")app.innerHTML=pageDomain(page);
+  else if(page==="ringkasan")app.innerHTML=pageRingkasan();
+  else if(page==="checklist")app.innerHTML=pageChecklist();
+  else if(page==="panduan")app.innerHTML=pagePanduan();
+  else if(page==="dukungan")app.innerHTML=pageDukungan();
+  else if(page==="visit")app.innerHTML=pageVisit();
+  else if(page==="bantuan")app.innerHTML=pageBantuan();
+  else if(page==="preferensi")app.innerHTML=pagePreferensi();
+  else if(page==="akun")app.innerHTML=pageAkun();
+  else if(page==="edukasi")app.innerHTML=pageEdukasi();
+  else if(page==="privasi")app.innerHTML=pagePrivasi();
+  if(page!=="dukungan"&&breathing)setBreathing(false);
+}
+function val(id){const el=document.getElementById(id);return el?el.value:""}
+document.addEventListener("click",e=>{
+  const sheet=e.target.closest(".sheetwrap");
+  const btn=e.target.closest("[data-action]");
+  if(sheet&&!e.target.closest(".sheet")&&(!btn||btn.dataset.action==="close-menu")){closeMenu();return}
+  if(!btn)return;
+  const a=btn.dataset.action;
+  if(a==="theme"){
+    const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+    applyTheme(next);
+    toast(next==="dark"?"Mode Gelap aktif.":"Mode Terang aktif.");
+  }
+  else if(a==="account-tab"){accountTab=btn.dataset.tab;accountError="";forgot=false;render()}
+  else if(a==="toggle-pw"){
+    const input=document.getElementById(btn.dataset.target);
+    if(input){input.type=input.type==="password"?"text":"password";
+      btn.setAttribute("aria-label",(input.type==="password"?"Tampilkan ":"Sembunyikan ")+"kata sandi")}
+  }
+  else if(a==="google"){
+    accountError="Masuk dengan Google belum terhubung di prototipe ini. Gunakan email dan kata sandi akun lokal dulu ya.";
+    render();
+  }
+  else if(a==="forgot"){forgot=!forgot;accountError="";render()}
+  else if(a==="register"){
+    const d=getBiodataDraft(),email=val("regEmail").trim(),
+      pw=val("regPassword"),pw2=val("regPassword2"),pin=val("regPin");
+    if(d.fullName.trim().length<2)accountError="Nama lengkap pasien minimal 2 huruf.";
+    else if(!email)accountError="Isi email pasien.";
+    else if(!EMAIL_RE.test(email))accountError="Format email tidak valid.";
+    else if(pw.length<6)accountError="Kata sandi minimal 6 karakter.";
+    else if(pw!==pw2)accountError="Ulangi kata sandi tidak sama.";
+    else if(pin.length<4||pin.length>8)accountError="PIN Nakes harus 4–8 karakter.";
+    else if(db.settings.email)accountError="Akun pasien sudah terdaftar. Silakan masuk, atau ubah biodata di profil.";
+    else{
+      Object.assign(db.settings,d,{
+        age:d.age===""?null:Number(d.age),patientName:d.fullName,
+        email,passwordHash:hashPassword(pw),nakesPinHash:hashPin(pin),
+        sessionToken:Math.random().toString(36).slice(2)+Date.now().toString(36)});
+      biodataDraft=null;accountError="";save();
+      localStorage.setItem("renaliva-session",email);
+      localStorage.setItem("renaliva-session-token",db.settings.sessionToken);
+      toast("Pendaftaran berhasil. Selamat datang di Renaliva.");render();return;
+    }
+    render();
+  }
+  else if(a==="login"){
+    const email=val("loginEmail").trim(),pw=val("loginPassword");
+    if(!email||!pw)accountError="Email atau kata sandi belum diisi.";
+    else if(!EMAIL_RE.test(email))accountError="Format email tidak valid.";
+    else if(!db.settings.email||db.settings.email.toLowerCase()!==email.toLowerCase()
+      ||hashPassword(pw)!==db.settings.passwordHash)
+      accountError="Email atau kata sandi tidak cocok.";
+    else{
+      db.settings.sessionToken=Math.random().toString(36).slice(2)+Date.now().toString(36);
+      save();accountError="";localStorage.setItem("renaliva-session",email);
+      localStorage.setItem("renaliva-session-token",db.settings.sessionToken);
+      toast("Berhasil masuk ke Renaliva.");render();return;
+    }
+    render();
+  }
+  else if(a==="reset-password"){
+    const email=val("loginEmail").trim(),pin=val("resetPin"),pw=val("resetPassword");
+    if(!email)accountError="Isi email pasien.";
+    else if(!EMAIL_RE.test(email))accountError="Format email tidak valid.";
+    else if(pin.length<4||pin.length>8)accountError="PIN Nakes harus 4–8 karakter.";
+    else if(pw.length<6)accountError="Kata sandi minimal 6 karakter.";
+    else if(!db.settings.nakesPinHash||hashPin(pin)!==db.settings.nakesPinHash)
+      accountError="PIN Akses Nakes salah. Visit hanya bisa diisi/diubah tenaga kesehatan.";
+    else if(!db.settings.email||db.settings.email.toLowerCase()!==email.toLowerCase())
+      accountError="Email pasien tidak cocok dengan akun terdaftar.";
+    else{
+      db.settings.passwordHash=hashPassword(pw);save();
+      forgot=false;accountError="";
+      toast("Kata sandi diganti. Silakan masuk dengan kata sandi baru.");render();return;
+    }
+    render();
+  }
+  else if(a==="save-biodata"){
+    const d=getBiodataDraft();
+    if(!db.settings.sessionToken||localStorage.getItem("renaliva-session-token")!==db.settings.sessionToken){
+      accountError="Sesi akun tidak valid. Silakan masuk lagi.";render();return}
+    if(d.fullName.trim().length<2){accountError="Nama lengkap pasien minimal 2 huruf.";render();return}
+    Object.assign(db.settings,d,{age:d.age===""?null:Number(d.age),patientName:d.fullName});
+    biodataDraft=null;accountError="";save();toast("Biodata tersimpan.");render();
+  }
+  else if(a==="logout"){
+    localStorage.removeItem("renaliva-session");
+    localStorage.removeItem("renaliva-session-token");
+    toast("Sudah keluar dari akun.");render();
+  }
+  else if(a==="go")go(btn.dataset.page);
+  else if(a==="open-menu")openMenu();
+  else if(a==="close-menu")closeMenu();
+  else if(a==="bio-durpat"){
+    const d=bioDraft(),v=btn.dataset.value;
+    if(DURATIONS.some(x=>x[0]===v))d.duration=v;else d.pattern=v;
+    render();
+  }
+  else if(a==="save-bio"){
+    const d=bioDraft();d.note=val("bioNote");
+    db.assessments.unshift({id:Date.now(),domain:"biologis",scores:d.scores.slice(),
+      flags:d.flags.slice(),note:d.note,duration:d.duration,pattern:d.pattern,
+      createdAt:new Date().toISOString()});
+    save();toast("Pengkajian Biologis (ESAS) tersimpan.");render();
+  }
+  else if(a==="domain-score"){
+    const d=domainDraft(btn.dataset.domain);
+    d.scores[Number(btn.dataset.q)]=Number(btn.dataset.v);
+    const noteEl=document.getElementById("domainNote");if(noteEl)d.note=noteEl.value;
+    render();
+  }
+  else if(a==="save-domain"){
+    const domain=btn.dataset.domain,d=domainDraft(domain);
+    d.note=val("domainNote");
+    db.assessments.unshift({id:Date.now(),domain,scores:d.scores.slice(),flags:[],
+      note:d.note,duration:"",pattern:"",createdAt:new Date().toISOString()});
+    save();toast("Pengkajian "+DOMAINS[domain].label+" tersimpan.");render();
+  }
+  else if(a==="del-assessment"){
+    db.assessments=db.assessments.filter(x=>x.id!==Number(btn.dataset.id));
+    bio=null;Object.keys(domainDrafts).forEach(k=>delete domainDrafts[k]);
+    save();toast("Riwayat pengkajian dihapus.");render();
+  }
+  else if(a==="cl-durpat"){
+    const cl=checklistOf(checklistDate),v=btn.dataset.value;
+    cl.complaint=val("clComplaint");
+    if(DURATIONS.some(x=>x[0]===v))cl.duration=v;else cl.pattern=v;
+    db.checklists[checklistDate]=cl;save();render();
+  }
+  else if(a==="save-cl-note"){
+    const cl=checklistOf(checklistDate);
+    cl.note=val("clNote");cl.complaint=val("clComplaint");
+    db.checklists[checklistDate]=cl;save();
+    toast("Checklist dan catatan tersimpan.");render();
+  }
+  else if(a==="cl-date"){checklistDate=btn.dataset.date;render()}
+  else if(a==="comm-card"){commMsg=btn.dataset.msg;render()}
+  else if(a==="comm-clear"){commMsg="";render()}
+  else if(a==="breath")setBreathing(!breathing);
+  else if(a==="affirmation"){affirmation=(affirmation+1)%AFFIRMATIONS.length;render()}
+  else if(a==="save-reflection"){
+    const text=val("reflection").trim();
+    if(!text){document.getElementById("reflectionError").textContent="Tulis dulu refleksinya, satu kalimat pun cukup.";return}
+    db.reflections.unshift({id:Date.now(),text,createdAt:new Date().toISOString()});
+    reflectionDraft="";save();toast("Refleksi tersimpan.");render();
+  }
+  else if(a==="del-reflection"){
+    db.reflections=db.reflections.filter(x=>x.id!==Number(btn.dataset.id));
+    save();toast("Refleksi dihapus.");render();
+  }
+  else if(a==="download-pdf"){downloadVisitsPdf();toast("PDF hasil visit diunduh.")}
+  else if(a==="create-pin"){
+    const pin=val("nakesPin"),confirm=val("nakesPinConfirm");
+    if(pin.length<4||pin.length>8){pinError="PIN Akses Nakes harus 4–8 karakter.";render();return}
+    if(pin!==confirm){pinError="Ulangi PIN belum sama. Periksa lagi ya.";render();return}
+    db.settings.nakesPinHash=hashPin(pin);pinError="";visitUnlocked=true;save();
+    toast("PIN Akses Nakes dibuat. Form visit terbuka untuk tenaga kesehatan.");render();
+  }
+  else if(a==="unlock-visit"){
+    const pin=val("nakesPin");
+    if(pin.length<4||pin.length>8){pinError="PIN Akses Nakes harus 4–8 karakter.";render();return}
+    if(hashPin(pin)!==db.settings.nakesPinHash){
+      pinError="PIN Akses Nakes salah. Visit hanya bisa diisi/diubah tenaga kesehatan.";render();return}
+    pinError="";visitUnlocked=true;
+    toast("PIN benar. Form visit terbuka untuk tenaga kesehatan.");render();
+  }
+  else if(a==="lock-visit"){visitUnlocked=false;toast("Form visit dikunci lagi.");render()}
+  else if(a==="add-visit"){
+    if(!visitUnlocked){toast("Form visit terkunci. Masukkan PIN Akses Nakes dulu.");return}
+    visitDraft={date:val("vDate"),time:val("vTime"),kind:val("vKind"),
+      provider:val("vProvider"),location:val("vLocation"),notes:val("vNotes"),followUp:val("vFollowUp"),
+      td:val("vTd"),nadi:val("vNadi"),rr:val("vRr"),suhu:val("vSuhu"),spo2:val("vSpo2"),bbVisit:val("vBbVisit"),
+      prep:[["vp-kartu","Kartu berobat / BPJS / KTP"],["vp-ringkas","Ringkasan catatan harian gejala"],["vp-obat","Daftar obat yang sedang diminum"],["vp-lab","Hasil lab / rujukan terbaru"]].filter(x=>{const el=document.getElementById(x[0]);return el&&el.checked}).map(x=>x[1])};
+    if(!visitDraft.date){document.getElementById("visitError").textContent="Pilih tanggal visit dulu ya.";return}
+    db.visits.push(Object.assign({id:Date.now(),status:"terjadwal",createdAt:new Date().toISOString()},visitDraft));
+    visitDraft={date:todayKey(),time:"",kind:"Kunjungan rumah",provider:"",location:"",notes:"",followUp:"",td:"",nadi:"",rr:"",suhu:"",spo2:"",bbVisit:"",prep:[]};
+    save();toast("Visit tersimpan dan bisa dilihat pasien/keluarga.");render();
+  }
+  else if(a==="visit-save"||a==="visit-status"){
+    if(!visitUnlocked){toast("Form visit terkunci. Masukkan PIN Akses Nakes dulu.");return}
+    const v=db.visits.find(x=>x.id===Number(btn.dataset.id));
+    if(v){v.notes=val("visitNotes-"+v.id);v.followUp=val("visitFollow-"+v.id);
+      if(a==="visit-status")v.status=btn.dataset.status;save()}
+    toast("Visit diperbarui.");render();
+  }
+  else if(a==="visit-del"){
+    if(!visitUnlocked){toast("Form visit terkunci. Masukkan PIN Akses Nakes dulu.");return}
+    db.visits=db.visits.filter(x=>x.id!==Number(btn.dataset.id));
+    save();toast("Visit dihapus.");render();
+  }
+  else if(a==="save-contacts"){
+    Object.assign(db.settings,{nurseName:val("nurseName"),nursePhone:val("nursePhone"),
+      facility:val("facility"),emergencyName:val("emergencyName"),emergencyPhone:val("emergencyPhone"),
+      dialysisUnit:val("dialysisUnit"),dialysisPhone:val("dialysisPhone"),
+      hospitalName:val("hospitalName"),hospitalPhone:val("hospitalPhone"),
+      spiritualName:val("spiritualName"),spiritualPhone:val("spiritualPhone")});
+    save();toast("Kontak bantuan tersimpan.");render();
+  }
+  else if(a==="save-preferences"){
+    Object.assign(db.settings,{patientName:val("patientName"),caregiverName:val("caregiverName"),
+      important:val("important"),place:val("place"),decisionMaker:val("decisionMaker"),
+      wishes:val("wishes"),avoid:val("avoid")});
+    save();toast("Preferensi perawatan tersimpan.");render();
+  }
+  else if(a==="consent"){
+    const on=btn.dataset.value==="1";
+    db.settings.consent=on;
+    db.settings.consentAt=on?new Date().toISOString():null;
+    save();
+    toast(on?"Terima kasih, persetujuan penyimpanan data tercatat."
+      :"Persetujuan dicabut. Data lama tetap tersimpan sampai Anda menghapusnya.");
+    render();
+  }
+  else if(a==="clear-ask"){confirmClear=true;render()}
+  else if(a==="clear-cancel"){confirmClear=false;render()}
+  else if(a==="clear-all"){
+    if(db.settings.nakesPinHash&&hashPin(val("clearPin"))!==db.settings.nakesPinHash){
+      toast("PIN Akses Nakes salah. Data belum dihapus.");return}
+    db=emptyState();bio=null;confirmClear=false;visitUnlocked=false;pinError="";biodataDraft=null;localStorage.removeItem("renaliva-session");localStorage.removeItem("renaliva-session-token");
+    Object.keys(domainDrafts).forEach(k=>delete domainDrafts[k]);
+    save();toast("Semua data tersimpan sudah dihapus.");render();
+  }
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.esas!==undefined){
+    const i=Number(t.dataset.esas),v=Number(t.value);
+    bioDraft().scores[i]=v;
+    const badge=document.getElementById("esasBadge-"+i);
+    if(badge){badge.textContent=v;
+      badge.style.background=v>=7?"var(--coral-soft)":v>=4?"var(--amber-soft)":"var(--sage-soft)";
+      badge.style.color=v>=7?"var(--coral)":v>=4?"var(--amber)":"var(--sage)"}
+    refreshBio();
+  }
+  else if(t.id==="bioNote"){bioDraft().note=t.value;refreshBio()}
+  else if(t.id==="domainNote"&&domainDrafts[page])domainDrafts[page].note=t.value;
+  else if(t.id==="reflection")reflectionDraft=t.value;
+  else if(t.dataset&&t.dataset.biodata!==undefined){
+    getBiodataDraft()[t.dataset.biodata]=t.value;
+  }
+  else if(t.id==="clComplaint"){
+    const cl=checklistOf(checklistDate);cl.complaint=t.value;
+    db.checklists[checklistDate]=cl;save();
+  }
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.danger!==undefined){
+    bioDraft().flags[Number(t.dataset.danger)]=t.checked;
+    bioDraft().note=val("bioNote");
+    render();
+  }
+  else if(t.dataset&&t.dataset.check!==undefined){
+    const cl=checklistOf(checklistDate);
+    cl.items[Number(t.dataset.check)]=t.checked;
+    cl.note=val("clNote");cl.complaint=val("clComplaint");
+    db.checklists[checklistDate]=cl;save();render();
+  }
+  else if(t.id==="clDate"&&t.value){checklistDate=t.value;render()}
+  else if(t.id==="clComplaint"){render()}
+});
+initTheme();
+render();
+</script>
+</body>
+</html>
